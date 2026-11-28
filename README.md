@@ -27,11 +27,11 @@ Our development followed an incremental, agile workflow across four major iterat
 - Implemented customer waiting list registration and notifications, staff-assisted bookings, discount/booking limit rules, and initial database seed data.
 - Began parallel development of the **Admin & Staff Management System**.
 
-### **Iteration 3: Private Screenings, Group Bookings & Full Admin Operations** _(Issues #14, #24–#26; #31, #32, #40)_
+### **Iteration 3: Private Screenings & Full Admin Operations** _(Issues #14, #24–#26; #31, #32)_
 
 - Built corporate/private screening enquiry submission and staff/admin review workflows with unique reference numbers (`PR #31`).
 - Expanded waiting list queue management and automated seat-release notifications (`PR #32`).
-- Added group booking request and admin approval workflows (`PR #40`).
+- Retired the group booking request workflow; standard customer bookings are limited to six tickets per order.
 - Completed full Admin CRUD management for movies, showtimes, auditoriums, seat layouts, and sales/booking oversight.
 
 ### **Iteration 4: Containerization, Cloud Deployment & Automated CI/CD** _(Issues #34–#38)_
@@ -39,7 +39,7 @@ Our development followed an incremental, agile workflow across four major iterat
 - Containerized frontend (multi-stage Vite build → `serve` on port `8080`) and backend (Node.js Alpine) using **Docker**.
 - Provisioned **CSC Pukki** PostgreSQL DBaaS and deployed frontend/backend services on **CSC Rahti** with Secrets, ConfigMaps, and Ingress Routes.
 - Built an automated **GitHub Actions** CI/CD pipeline (`.github/workflows/deploy.yaml`) pushing images to `ghcr.io` and triggering zero-downtime rolling updates on Rahti.
-- Implemented an idempotent startup **Database Migration Runner** (`backend/src/config/migrate.js`) tracked via `schema_migrations` (`001` – `007+`).
+- Implemented an idempotent startup **Database Migration Runner** (`backend/src/config/migrate.js`) tracked via `schema_migrations` (`001` – `009+`).
 
 ### **Iteration 5 (Current): End-to-End (E2E) Testing & Production Verification** _(Issues #42–#48)_
 
@@ -47,7 +47,7 @@ Our development followed an incremental, agile workflow across four major iterat
   1. Authentication, Guest Access & Role-Based Access Control (`#43`)
   2. Public Movie Catalog, Showtimes & Seat Selection (`#44`)
   3. Ticket Booking, Stripe Payment & 2-Hour Unpaid Expiration (`#45`)
-  4. Group Bookings & Private Screening Enquiries (`#46`)
+  4. Private Screening Enquiries (`#46`)
   5. Admin Management, System Settings & CI/CD Verification (`#47`)
   6. Showtime Waiting List & Seat Release Notifications (`#48`)
 - Finalizing unpaid booking expiration rules (`showtime.start_time - 2 hours`) and production stability sign-off.
@@ -80,7 +80,7 @@ Group-H-cinema-system/
     ├── Dockerfile                      # Backend Node.js Alpine container build
     ├── package.json                    # Backend dependencies & scripts
     ├── sql/
-    │   └── migrations/                 # Sequential versioned SQL migrations (001_*.sql - 007_*.sql)
+    │   └── migrations/                 # Sequential versioned SQL migrations (001_*.sql - 009_*.sql)
     └── src/
         ├── app.js                      # Express app setup, middleware & API routes
         ├── server.js                   # Entry point: DB check -> auto-migrations -> expiration job -> HTTP server

@@ -4,8 +4,10 @@ const {
   expireShowtimeBookings,
 } = require("../services/bookingExpirationService");
 const {
+  getSeatRowNumbers,
   getSeatNumbers,
   isActualSeatNumber,
+  isSeatRowNumber,
 } = require("../services/seatLayout");
 
 const ALLOWED_TICKET_TYPES = new Set([
@@ -90,8 +92,7 @@ function normalizeSeats(seats, hall) {
       !Number.isInteger(row) ||
       !Number.isInteger(number) ||
       row < 0 ||
-      row > Number(hall.total_rows) ||
-      row === 13 ||
+      (row !== 0 && !isSeatRowNumber(row, hall.total_rows)) ||
       !isActualSeatNumber(row, number, hall.seats_per_row) ||
       (row === 1 && number === 1) ||
       !ALLOWED_TICKET_TYPES.has(ticketType)
@@ -1168,8 +1169,8 @@ async function assignWaitlistSeat(req, res) {
     );
 
     let openSeat = null;
-    for (let r = 1; r <= Number(info.total_rows) && !openSeat; r++) {
-      if (r === 13) continue;
+    for (const r of getSeatRowNumbers(info.total_rows)) {
+      if (openSeat) break;
       for (const s of getSeatNumbers(r, info.seats_per_row)) {
         if ((r === 1 && s === 1) || taken.has(`${r}-${s}`)) continue;
         openSeat = { row_number: r, seat_number: s };

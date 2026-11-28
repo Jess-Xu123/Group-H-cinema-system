@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { createCheckoutSession } from "../../api/paymentApi";
 import { Link } from "react-router-dom";
 import { getMyBookings, cancelReservation } from "../../api/bookingApi";
-import GroupBookingRequestsPanel from "../../components/GroupBookingRequestsPanel";
 import "../../css/user/OrdersPage.css";
 
 const filters = [
@@ -42,8 +41,6 @@ export default function OrdersPage() {
   const [cancellingBookingId, setCancellingBookingId] = useState(null);
   const [cancellationError, setCancellationError] = useState("");
   const [cancellationSuccess, setCancellationSuccess] = useState("");
-
-  const [activeTab, setActiveTab] = useState("orders");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -186,29 +183,7 @@ export default function OrdersPage() {
         </Link>
       </div>
 
-      <div className="orders-main-tabs">
-        <button
-          type="button"
-          className={`orders-main-tab ${activeTab === "orders" ? "active" : ""}`}
-          onClick={() => setActiveTab("orders")}
-        >
-          My Tickets &amp; Orders ({bookings.length})
-        </button>
-
-        <button
-          type="button"
-          className={`orders-main-tab ${activeTab === "group" ? "active" : ""}`}
-          onClick={() => setActiveTab("group")}
-        >
-          Group Booking Requests
-        </button>
-      </div>
-
-      {activeTab === "group" ? (
-        <GroupBookingRequestsPanel />
-      ) : (
-        <>
-          <div className="orders-filter-bar">
+      <div className="orders-filter-bar">
             {filters.map((filter) => (
               <button
                 key={filter.value}
@@ -220,7 +195,7 @@ export default function OrdersPage() {
                 <span>{categorizedBookings[filter.value].length}</span>
               </button>
             ))}
-          </div>
+      </div>
 
           {loading ? (
             <p className="booking-state">Loading your orders...</p>
@@ -472,8 +447,6 @@ export default function OrdersPage() {
               </aside>
             </div>
           )}
-        </>
-      )}
     </div>
   );
 }

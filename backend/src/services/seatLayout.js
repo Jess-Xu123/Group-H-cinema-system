@@ -1,5 +1,22 @@
-const NUMBERED_SEATS_PER_ROW = 10;
 const AISLE_ROW_NUMBER = 13;
+
+function getSeatRowNumbers(totalRows) {
+  const rowCount = Number(totalRows);
+
+  if (!Number.isInteger(rowCount) || rowCount < 1) return [];
+
+  const rows = [];
+
+  for (let row = 1; rows.length < rowCount; row += 1) {
+    if (row !== AISLE_ROW_NUMBER) rows.push(row);
+  }
+
+  return rows;
+}
+
+function isSeatRowNumber(row, totalRows) {
+  return getSeatRowNumbers(totalRows).includes(Number(row));
+}
 
 function getSeatNumbers(row, seatsPerRow) {
   const rowNumber = Number(row);
@@ -19,14 +36,19 @@ function getSeatNumbers(row, seatsPerRow) {
     return Array.from({ length: seatCount }, (_, index) => index + 1);
   }
 
+  // Row 13 is omitted, so labels after it are one higher than physical rows.
+  const layoutRowNumber =
+    rowNumber > AISLE_ROW_NUMBER ? rowNumber - 1 : rowNumber;
   const firstSeat =
-    rowNumber === 1
+    layoutRowNumber === 1
       ? 1
-      : rowNumber === 2
-        ? NUMBERED_SEATS_PER_ROW + 1
-        : (rowNumber - 1) * NUMBERED_SEATS_PER_ROW + 2;
+      : layoutRowNumber === 2
+        ? seatCount + 1
+        : (layoutRowNumber - 1) * seatCount + 2;
   const lastSeat =
-    rowNumber === 1 ? seatCount : rowNumber * NUMBERED_SEATS_PER_ROW + 1;
+    layoutRowNumber === 1
+      ? seatCount
+      : layoutRowNumber * seatCount + 1;
 
   if (lastSeat < firstSeat) return [];
 
@@ -35,7 +57,7 @@ function getSeatNumbers(row, seatsPerRow) {
     (_, index) => firstSeat + index,
   ).filter((number) => number !== 13);
 
-  return rowNumber % 2 === 0 ? numbers.reverse() : numbers;
+  return layoutRowNumber % 2 === 0 ? numbers.reverse() : numbers;
 }
 
 function isActualSeatNumber(row, seatNumber, seatsPerRow) {
@@ -47,7 +69,7 @@ function getBookableSeatCount(totalRows, seatsPerRow) {
 
   if (!Number.isInteger(rowCount) || rowCount < 1) return 0;
 
-  return Array.from({ length: rowCount }, (_, index) => index + 1).reduce(
+  return getSeatRowNumbers(rowCount).reduce(
     (count, row) =>
       count +
       getSeatNumbers(row, seatsPerRow).filter(
@@ -58,6 +80,8 @@ function getBookableSeatCount(totalRows, seatsPerRow) {
 }
 
 module.exports = {
+  getSeatRowNumbers,
+  isSeatRowNumber,
   getSeatNumbers,
   isActualSeatNumber,
   getBookableSeatCount,

@@ -3,7 +3,6 @@ import {
   getAdminBookings,
   confirmOfflinePayment,
 } from "../../api/bookingApi";
-import AdminGroupBookingRequests from "../../components/admin/AdminGroupBookingRequests";
 import "../../css/admin/AdminBookings.css";
 
 const STATUS_OPTIONS = [
@@ -66,9 +65,6 @@ function BookingsPage() {
   const [processingBookingId, setProcessingBookingId] = useState(null);
   const [actionError, setActionError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-
-  const [activeSection, setActiveSection] = useState("bookings");
-  const [pendingGroupCount, setPendingGroupCount] = useState(0);
 
   const loadBookings = useCallback(async (signal) => {
     setIsLoading(true);
@@ -206,31 +202,6 @@ function BookingsPage() {
         </button>
       </div>
 
-      <div className="admin-section-tabs">
-        <button
-          type="button"
-          className={`admin-section-tab ${activeSection === "bookings" ? "active" : ""}`}
-          onClick={() => setActiveSection("bookings")}
-        >
-          All Bookings ({bookings.length})
-        </button>
-
-        <button
-          type="button"
-          className={`admin-section-tab ${activeSection === "group" ? "active" : ""}`}
-          onClick={() => setActiveSection("group")}
-        >
-          Group Booking Requests
-          {pendingGroupCount > 0 && (
-            <span className="admin-tab-badge">{pendingGroupCount} pending</span>
-          )}
-        </button>
-      </div>
-
-      {activeSection === "group" ? (
-        <AdminGroupBookingRequests onPendingCountChange={setPendingGroupCount} />
-      ) : (
-        <>
       {/* Booking summary */}
       <section className="booking-stats-grid">
         <div className="booking-stat-card">
@@ -582,8 +553,6 @@ function BookingsPage() {
           </div>
         )}
       </section>
-      </>
-      )}
     </div>
   );
 }
