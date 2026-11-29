@@ -96,56 +96,56 @@ INSERT INTO
     )
 VALUES (
         'api_1',
-        'Movie 1',
-        'Description for Movie 1.',
+        'Dune: Part Two',
+        'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family. Faced with a choice between the love of his life and the fate of the universe, he endeavors to prevent a terrible future only he can foresee.',
         120,
-        'Action',
+        'SCI-FI / ADVENTURE',
         'S',
         12.00,
-        'https://placehold.co/300x450?text=Movie+1',
-        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        '/Rio-media-backup/movie-poster/dune.jpg',
+        'https://www.youtube.com/watch?v=Way9Dexny3w',
         'https://placehold.co/800x200?text=Ad+1',
         FALSE,
         TRUE
     ),
     (
         'api_2',
-        'Movie 2',
-        'Description for Movie 2',
+        'Oppenheimer',
+        'The story of J. Robert Oppenheimer, the physics professor who led the Manhattan Project to develop the first nuclear weapons during World War II, exploring his triumph and the political fallout that followed.',
         135,
-        'Thriller',
+        'DRAMA / HISTORY',
         'K-15',
         14.00,
-        'https://placehold.co/300x450?text=Movie+2',
-        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        '/Rio-media-backup/movie-poster/oppenheimer.jpg',
+        'https://www.youtube.com/watch?v=uYPbbksJxIg',
         'https://placehold.co/800x200?text=Ad+2',
         FALSE,
         TRUE
     ),
     (
         'api_3',
-        'Movie 3',
-        'Description for Movie 3',
+        'Inside Out 2',
+        'Disney and Pixar''s Inside Out 2 returns to the mind of newly minted teenager Riley. Joy, Sadness, Anger, Fear and Disgust face sudden demolition as new Emotions like Anxiety arrive to shake up Headquarters.',
         110,
-        'Horror',
+        'ANIMATION / FAMILY',
         'K-18',
         15.00,
-        'https://placehold.co/300x450?text=Movie+3',
-        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        '/Rio-media-backup/movie-poster/insideout.png',
+        'https://www.youtube.com/watch?v=LEjhY15eCx0',
         'https://placehold.co/800x200?text=Ad+3',
         FALSE,
         TRUE
     ),
     (
         'api_4',
-        'Movie 4',
-        'Description for Movie 4',
+        'Joker 2',
+        'Arthur Fleck is institutionalized at Arkham awaiting trial for his crimes as Joker. While struggling with his dual identity, Arthur not only stumbles upon true love, but also finds the music that''s always been inside him.',
         105,
-        'Comedy',
+        'THRILLER / DRAMA',
         'K-12',
         13.00,
-        'https://placehold.co/300x450?text=Movie+4',
-        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        '/Rio-media-backup/movie-poster/Joker2.jpg',
+        'https://www.youtube.com/watch?v=_OKAwz2MsJs',
         'https://placehold.co/800x200?text=Ad+4',
         FALSE,
         TRUE
@@ -402,8 +402,8 @@ VALUES (1, 1, 1, 2, 'normal', 12.00),
         'child_under_12',
         6.00
     ),
-    (2, 3, 2, 1, 'normal', 14.00),
-    (2, 3, 2, 2, 'normal', 14.00),
+    (2, 3, 2, 21, 'normal', 14.00),
+    (2, 3, 2, 20, 'normal', 14.00),
     (
         3,
         4,
@@ -430,43 +430,7 @@ VALUES (
         FALSE
     );
 
-/*Update Seed data Now shown movie title, genre, poster URLs */
-UPDATE movies
-SET
-    title = 'Dune: Part Two',
-    genre = 'SCI-FI / ADVENTURE',
-    description = 'Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family. Faced with a choice between the love of his life and the fate of the universe, he endeavors to prevent a terrible future only he can foresee.',
-    poster_url = '/Rio-media-backup/movie-poster/dune.jpg'
-WHERE
-    external_api_id = 'api_1';
 
-UPDATE movies
-SET
-    title = 'Oppenheimer',
-    genre = 'DRAMA / HISTORY',
-    description = 'The story of J. Robert Oppenheimer, the physics professor who led the Manhattan Project to develop the first nuclear weapons during World War II, exploring his triumph and the political fallout that followed.',
-    poster_url = '/Rio-media-backup/movie-poster/oppenheimer.jpg'
-WHERE
-    external_api_id = 'api_2';
-
-UPDATE movies
-SET
-    title = 'Inside Out 2',
-    genre = 'ANIMATION / FAMILY',
-    description = 'Disney and Pixar''s Inside Out 2 returns to the mind of newly minted teenager Riley. Joy, Sadness, Anger, Fear and Disgust face sudden demolition as new Emotions like Anxiety arrive to shake up Headquarters.',
-    poster_url = '/Rio-media-backup/movie-poster/insideout.png'
-WHERE
-    external_api_id = 'api_3';
-
-UPDATE movies
-SET
-    title = 'Joker 2',
-    genre = 'THRILLER / DRAMA',
-    description = 'Arthur Fleck is institutionalized at Arkham awaiting trial for his crimes as Joker. While struggling with his dual identity, Arthur not only stumbles upon true love, but also finds the music that''s always been inside him.',
-    poster_url = '/Rio-media-backup/movie-poster/Joker2.jpg',
-    is_upcoming = FALSE
-WHERE
-    external_api_id = 'api_4';
 
 /*Insert Upcoming Movies data*/
 INSERT INTO

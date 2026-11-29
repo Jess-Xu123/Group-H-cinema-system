@@ -4,12 +4,14 @@ import BookingProgress from "../../components/BookingProgress";
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
 import { getShowtimeSeats, joinShowtimeWaitlist } from "../../api/cinemaApi";
-import { useAuth } from "../../context/AuthContext";
-import { createGroupBookingRequest } from "../../api/groupBookingApi";
 import "../../css/Showtimes.css";
 import "../../css/BookingPanels.css";
 import "../../css/SeatSelection.css";
 import "../../css/BookingFlow.css";
+
+const MAX_TICKETS_PER_BOOKING = 6;
+const SEAT_LIMIT_NOTICE =
+  "You can book up to 6 tickets per order. For more tickets, please contact the cinema or create another order.";
 
 function formatTime(value) {
   return new Intl.DateTimeFormat("en", {
@@ -30,15 +32,40 @@ function seatKey(row, seat) {
   return `${row}-${seat}`;
 }
 
+function selectedSeatNumber(seat) {
+  return seat.seat_number ?? seat.number;
+}
+
+function getSeatRowNumbers(totalRows) {
+  const rowCount = Number(totalRows);
+  const rows = [];
+
+  if (!Number.isInteger(rowCount) || rowCount < 1) return rows;
+
+  for (let row = 1; rows.length < rowCount; row += 1) {
+    if (row !== 13) rows.push(row);
+  }
+
+  return rows;
+}
+
 function getSeatNumbers(row, seatsPerRow) {
-  const firstSeat = row === 1 ? 1 : row === 2 ? 11 : (row - 1) * 10 + 2;
-  const lastSeat = row === 1 ? seatsPerRow : row * 10 + 1;
+  // Row 13 is omitted, so labels after it are one higher than physical rows.
+  const layoutRow = row > 13 ? row - 1 : row;
+  const firstSeat =
+    layoutRow === 1
+      ? 1
+      : layoutRow === 2
+        ? seatsPerRow + 1
+        : (layoutRow - 1) * seatsPerRow + 2;
+  const lastSeat =
+    layoutRow === 1 ? seatsPerRow : layoutRow * seatsPerRow + 1;
   const numbers = Array.from(
     { length: lastSeat - firstSeat + 1 },
     (_, index) => firstSeat + index,
   ).filter((number) => number !== 13);
 
-  return row % 2 === 0 ? numbers.reverse() : numbers;
+  return layoutRow % 2 === 0 ? numbers.reverse() : numbers;
 }
 
 export default function SeatSelectionPage() {
@@ -52,17 +79,11 @@ export default function SeatSelectionPage() {
   const [loadedShowtimeId, setLoadedShowtimeId] = useState(null);
   const [error, setError] = useState(null);
   const [waitlistEmail, setWaitlistEmail] = useState("");
-  const [waitlistLoading, setWaitlistLoading] = useState(false); 
-  const [waitlistStatus, setWaitlistStatus] = useState(null); 
+  const [waitlistLoading, setWaitlistLoading] = useState(false);
+  const [waitlistStatus, setWaitlistStatus] = useState(null);
   const [seatLimitNotice, setSeatLimitNotice] = useState("");
   const isLoading = loadedShowtimeId !== showtimeId;
   const currentError = error?.showtimeId === showtimeId ? error.message : "";
-
-  const { user } = useAuth();
-
-  const [groupRequestLoading, setGroupRequestLoading] = useState(false);
-  const [groupRequestMessage, setGroupRequestMessage] = useState("");
-  const [groupRequestError, setGroupRequestError] = useState("");
 
   //Call getShowtimeSeats to get screenings, booked seats, selected seats
   useEffect(() => {
@@ -74,10 +95,15 @@ export default function SeatSelectionPage() {
         setScreening(result);
         setCurrentLocation(result.city);
         setBookedSeats(unavailable);
-        setSelectedSeats(
+        const restoredSeats =
           String(navigationState?.screening?.showtime_id) === showtimeId
             ? navigationState.selectedSeats || []
-            : [],
+            : [];
+        setSelectedSeats(restoredSeats.slice(0, MAX_TICKETS_PER_BOOKING));
+        setSeatLimitNotice(
+          restoredSeats.length > MAX_TICKETS_PER_BOOKING
+            ? SEAT_LIMIT_NOTICE
+            : "",
         );
         setError(null);
         setLoadedShowtimeId(showtimeId);
@@ -106,48 +132,48 @@ export default function SeatSelectionPage() {
     () =>
       new Set(
         selectedSeats.map((seat) =>
-          seatKey(seat.row, seat.position ?? seat.number),
+          seatKey(seat.row, seat.position ?? selectedSeatNumber(seat)),
         ),
       ),
     [selectedSeats],
   );
 
   const strandedGapKeys = useMemo(() => {
-  const gaps = new Set();
-  if (!screening || selectedSeats.length === 0 ) return gaps;
+    const gaps = new Set();
+    if (!screening || selectedSeats.length === 0) return gaps;
 
-  const seatsPerRow = Number(screening.seats_per_row) || 10;
-  
-  const isTaken = (row, pos) => {
-    const rowNumbers = getSeatNumbers(row, seatsPerRow);
-    if (pos < 1 || pos > rowNumbers.length) return true;
-    const num = rowNumbers[pos - 1];
-    return (
-      occupiedKeys.has(seatKey(row, num)) ||
-      selectedKeys.has(seatKey(row, pos)) ||
-      (row === 1 && num === 1)
-    );
-  };
+    const seatsPerRow = Number(screening.seats_per_row) || 10;
+
+    const isTaken = (row, pos) => {
+      const rowNumbers = getSeatNumbers(row, seatsPerRow);
+      if (pos < 1 || pos > rowNumbers.length) return true;
+      const num = rowNumbers[pos - 1];
+      return (
+        occupiedKeys.has(seatKey(row, num)) ||
+        selectedKeys.has(seatKey(row, pos)) ||
+        (row === 1 && num === 1)
+      );
+    };
     const activeRows = new Set(selectedSeats.map((seat) => seat.row));
 
-  activeRows.forEach((row) => {
-    for (let pos = 1; pos <= seatsPerRow; pos++) {
-      if (isTaken(row, pos)) continue;
+    activeRows.forEach((row) => {
+      for (let pos = 1; pos <= seatsPerRow; pos++) {
+        if (isTaken(row, pos)) continue;
 
-      const leftBlocked = isTaken(row, pos - 1)
-      const rightBlocked = isTaken(row, pos + 1)
-      const touchesSelection =
-        selectedKeys.has(seatKey(row, pos - 1)) ||
-        selectedKeys.has(seatKey(row, pos + 1))
+        const leftBlocked = isTaken(row, pos - 1);
+        const rightBlocked = isTaken(row, pos + 1);
+        const touchesSelection =
+          selectedKeys.has(seatKey(row, pos - 1)) ||
+          selectedKeys.has(seatKey(row, pos + 1));
 
-      if (leftBlocked && rightBlocked && touchesSelection) {
-        gaps.add(seatKey(row, pos));
+        if (leftBlocked && rightBlocked && touchesSelection) {
+          gaps.add(seatKey(row, pos));
+        }
       }
-    }
-  });
+    });
 
-  return gaps;
-}, [screening, selectedSeats, occupiedKeys, selectedKeys]);
+    return gaps;
+  }, [screening, selectedSeats, occupiedKeys, selectedKeys]);
 
   const total = screening
     ? Number(screening.base_price) * selectedSeats.length
@@ -155,26 +181,31 @@ export default function SeatSelectionPage() {
 
   function toggleSeat(row, position, number) {
     const key = seatKey(row, position);
-    const posKey = seatKey(row, position);
     const dbSeatKey = seatKey(row, number);
     // Keep the reserved accessibility seat unavailable.
     if (occupiedKeys.has(dbSeatKey) || (row === 1 && position === 1)) return;
 
     const alreadySelected = selectedKeys.has(key);
-    if (!alreadySelected && selectedSeats.length >= 50) {
-      setSeatLimitNotice("Maximum 50 tickets per group request.");
+    if (
+      !alreadySelected &&
+      selectedSeats.length >= MAX_TICKETS_PER_BOOKING
+    ) {
+      setSeatLimitNotice(SEAT_LIMIT_NOTICE);
       return;
     }
     setSeatLimitNotice("");
 
     setSelectedSeats((current) =>
       current.some(
-        (seat) => seatKey(seat.row, seat.position ?? seat.number) === key,
+        (seat) =>
+          seatKey(seat.row, seat.position ?? selectedSeatNumber(seat)) === key,
       )
         ? current.filter(
-            (seat) => seatKey(seat.row, seat.position ?? seat.number) !== key,
+            (seat) =>
+              seatKey(seat.row, seat.position ?? selectedSeatNumber(seat)) !==
+              key,
           )
-        : [...current, { row, number, position }],
+        : [...current, { row, seat_number: number, position }],
     );
   }
 
@@ -188,56 +219,14 @@ export default function SeatSelectionPage() {
     });
   }
 
-  async function handleGroupBookingRequest() {
-    if (!user) {
-      setGroupRequestError(
-        "Please log in before submitting a Group Booking request."
-      );
-      return;
-    }
-
-    if (selectedSeats.length <= 6) {
-      setGroupRequestError(
-        "A Group Booking request requires more than 6 tickets."
-      );
-      return;
-    }
-
-    setGroupRequestLoading(true);
-    setGroupRequestError("");
-    setGroupRequestMessage("");
-
-    try {
-      const result = await createGroupBookingRequest({
-        showtime_id: screening.showtime_id,
-        seats: selectedSeats.map((seat) => ({
-          row_number: seat.row,
-          seat_number: seat.number,
-          ticket_type: seat.ticket_type || "normal",
-        })),
-      });
-
-      setGroupRequestMessage(
-        `${result.message} Your request reference is #${result.request.id}.`
-      );
-    } catch (requestError) {
-      setGroupRequestError(
-        requestError.message || "Unable to submit your request."
-      );
-    } finally {
-      setGroupRequestLoading(false);
-    }
-  }
-
   const hasOpenSeat = screening
-    ? Array.from({ length: Number(screening.total_rows) }, (_, i) => i + 1)
-        .filter((row) => row !== 13)
-        .some((row) =>
-          getSeatNumbers(row, Number(screening.seats_per_row)).some((num, idx) => {
-            const pos = idx + 1;
-            return !occupiedKeys.has(seatKey(row, num)) && !(row === 1 && num === 1);
-          }),
-        )
+    ? getSeatRowNumbers(screening.total_rows).some((row) =>
+        getSeatNumbers(row, Number(screening.seats_per_row)).some(
+          (num) =>
+            !occupiedKeys.has(seatKey(row, num)) &&
+            !(row === 1 && num === 1),
+        ),
+      )
     : true;
   const isSoldOut = Boolean(screening && !hasOpenSeat);
 
@@ -246,13 +235,13 @@ export default function SeatSelectionPage() {
     setWaitlistLoading(true);
     setWaitlistStatus(null);
     try {
-      const result = await joinShowtimeWaitlist(showtimeId, waitlistEmail); 
+      const result = await joinShowtimeWaitlist(showtimeId, waitlistEmail);
       setWaitlistStatus({ type: "success", text: result.message });
       setWaitlistEmail("");
     } catch (err) {
       setWaitlistStatus({ type: "error", text: err.message });
     } finally {
-      setWaitlistLoading(false); 
+      setWaitlistLoading(false);
     }
   }
 
@@ -339,59 +328,55 @@ export default function SeatSelectionPage() {
                   </span>
                 </div>
                 <div className="seat-grid">
-                  {Array.from(
-                    { length: Number(screening.total_rows) },
-                    (_, index) => index + 1,
-                  )
-                    .filter((row) => row !== 13)
-                    .map((row) => (
-                      <div className="seat-row" key={row}>
-                        <span className="seat-row-label">{row}</span>
-                        {getSeatNumbers(
-                          row,
-                          Number(screening.seats_per_row),
-                        ).map((number, index) => {
-                          const position = index + 1;
-                          const posKey = seatKey(row, position);
-                          const dbSeatKey = seatKey(row, number);
+                  {getSeatRowNumbers(screening.total_rows).map((row) => (
+                    <div className="seat-row" key={row}>
+                      <span className="seat-row-label">{row}</span>
+                      {getSeatNumbers(
+                        row,
+                        Number(screening.seats_per_row),
+                      ).map((number, index) => {
+                        const position = index + 1;
+                        const dbSeatKey = seatKey(row, number);
 
-                          const key = seatKey(row, position);
-                          const isBooked = occupiedKeys.has(dbSeatKey);
-                          const isReservedSeat = row === 1 && position === 1;
-                          const isSelected = selectedKeys.has(key);
-                          const unavailable = isBooked || isReservedSeat;
-                          const isStrandedGap = strandedGapKeys.has(key)
-                          return (
-                            <button
-                              key={key}
-                              type="button"
-                              className={`seat ${
-                                isSelected
-                                  ? "is-selected"
-                                  : unavailable
-                                    ? "is-unavailable"
-                                    : isStrandedGap ? "seat-gap-warning" : ""
-                              }`}
-                              disabled={unavailable}
-                              aria-pressed={isSelected}
-                              aria-label={`Row ${row}, seat ${number}${
-                                isBooked
-                                  ? ", booked"
-                                  : isReservedSeat
-                                    ? ", reserved"
-                                    : isSelected
-                                      ? ", selected"
-                                      : ", available"
-                              }`}
-                              onClick={() => toggleSeat(row, position, number)}
-                            >
-                              {number}
-                            </button>
-                          );
-                        })}
-                        <span className="seat-row-label">{row}</span>
-                      </div>
-                    ))}
+                        const key = seatKey(row, position);
+                        const isBooked = occupiedKeys.has(dbSeatKey);
+                        const isReservedSeat = row === 1 && position === 1;
+                        const isSelected = selectedKeys.has(key);
+                        const unavailable = isBooked || isReservedSeat;
+                        const isStrandedGap = strandedGapKeys.has(key);
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            className={`seat ${
+                              isSelected
+                                ? "is-selected"
+                                : unavailable
+                                  ? "is-unavailable"
+                                  : isStrandedGap
+                                    ? "seat-gap-warning"
+                                    : ""
+                            }`}
+                            disabled={unavailable}
+                            aria-pressed={isSelected}
+                            aria-label={`Row ${row}, seat ${number}${
+                              isBooked
+                                ? ", booked"
+                                : isReservedSeat
+                                  ? ", reserved"
+                                  : isSelected
+                                    ? ", selected"
+                                    : ", available"
+                            }`}
+                            onClick={() => toggleSeat(row, position, number)}
+                          >
+                            {number}
+                          </button>
+                        );
+                      })}
+                      <span className="seat-row-label">{row}</span>
+                    </div>
+                  ))}
                 </div>
                 <div className="booking-seat-entrances">
                   <span>← Rear entrance</span>
@@ -424,7 +409,10 @@ export default function SeatSelectionPage() {
                 </div>
                 <div className="seat-order-divider" />
                 {seatLimitNotice && (
-                <p className="showtimes-feedback showtimes-error" role="alert">
+                  <p
+                    className="showtimes-feedback showtimes-error"
+                    role="alert"
+                  >
                     {seatLimitNotice}
                   </p>
                 )}
@@ -435,49 +423,15 @@ export default function SeatSelectionPage() {
                 {selectedSeats.map((seat) => (
                   <div
                     className="checkout-ticket-item"
-                    key={seatKey(seat.row, seat.number)}
+                    key={seatKey(seat.row, selectedSeatNumber(seat))}
                   >
                     <div className="checkout-ticket-heading">
                       <strong>
-                        Row {seat.row} · Seat {seat.number}
+                        Row {seat.row} · Seat {selectedSeatNumber(seat)}
                       </strong>
 
-                      {selectedSeats.length <= 6 && (
-                        <span>€{Number(screening.base_price).toFixed(2)}</span>
-                      )}
+                      <span>€{Number(screening.base_price).toFixed(2)}</span>
                     </div>
-
-                    {selectedSeats.length > 6 && (
-                      <label className="checkout-ticket-label">
-                        Ticket type
-
-                        <select
-                          value={seat.ticket_type || "normal"}
-                          onChange={(event) => {
-                            const ticketType = event.target.value;
-
-                            setSelectedSeats((current) =>
-                              current.map((item) =>
-                                seatKey(item.row, item.number) ===
-                                seatKey(seat.row, seat.number)
-                                  ? { ...item, ticket_type: ticketType }
-                                  : item
-                              )
-                            );
-                          }}
-                        >
-                          <option value="normal">Standard — full price</option>
-                          <option value="child_under_12">Child under 12 — discounted</option>
-                          <option value="wheelchair">Wheelchair — full price</option>
-
-                          {user && (
-                            <option value="loyalty_10th">
-                              10th ticket reward — subject to approval
-                            </option>
-                          )}
-                        </select>
-                      </label>
-                    )}
                   </div>
                 ))}
                 {selectedSeats.length === 0 && (
@@ -489,59 +443,25 @@ export default function SeatSelectionPage() {
                   <span>Total</span>
                   <strong>€ {total.toFixed(2)}</strong>
                 </div>
-                {selectedSeats.length > 0 && selectedSeats.length <= 6 && (
-                  <button
-                    className="movie-select-seats"
-                    type="button"
-                    onClick={continueToCheckout}
-                  >
-                    Continue to checkout <span aria-hidden="true">→</span>
-                  </button>
-                )}
-
-                {selectedSeats.length > 6 && (
-                  <>
-                    <p className="booking-order-guidance">
-                      Group bookings require Staff/Admin approval. Your seats will not
-                      be held until your request is approved.
-                    </p>
-
-                    {!user && (
-                      <p className="showtimes-feedback">
-                        Please log in before submitting a Group Booking request.
-                      </p>
-                    )}
-
+                {selectedSeats.length > 0 &&
+                  selectedSeats.length <= MAX_TICKETS_PER_BOOKING && (
                     <button
                       className="movie-select-seats"
                       type="button"
-                      disabled={!user || groupRequestLoading}
-                      onClick={handleGroupBookingRequest}
+                      onClick={continueToCheckout}
                     >
-                      {groupRequestLoading
-                        ? "Submitting request..."
-                        : "Submit Group Booking Request"}
+                      Continue to checkout <span aria-hidden="true">→</span>
                     </button>
-                  </>
-                )}
-
-                {groupRequestError && (
-                  <p className="showtimes-feedback showtimes-error" role="alert">
-                    {groupRequestError}
-                  </p>
-                )}
-
-                {groupRequestMessage && (
-                  <p className="booking-success-message" role="status">
-                    {groupRequestMessage}
-                  </p>
-                )}
+                  )}
 
                 {isSoldOut && (
-                  <div className="waitlist-box" style={{ marginTop: "1rem" }}>
+                  <div className="waitlist-box">
                     <h3>Screening Full — Join Waitlist</h3>
                     <p>Enter your email to get an alert if a seat opens up.</p>
-                    <form onSubmit={handleJoinWaitlist}>
+                    <form
+                      className="waitlist-form"
+                      onSubmit={handleJoinWaitlist}
+                    >
                       <input
                         type="email"
                         required
@@ -558,20 +478,20 @@ export default function SeatSelectionPage() {
                       </button>
                     </form>
                     {waitlistStatus && (
-                      <p role="status">{waitlistStatus.text}</p>
+                      <p className="waitlist-status" role="status">
+                        {waitlistStatus.text}
+                      </p>
                     )}
                   </div>
                 )}
-                
 
                 {/* Reminder in the summary section */}
                 <div className="booking-order-guidance">
                   {selectedSeats.length > 0 ? (
                     <p>
-                      Two seats together: Row {selectedSeats[0]?.row} seats{" "}
-                      {selectedSeats.map((s) => s.number).join(" & ")}. You can
-                      review your tickets before payment. {selectedSeats.length}
-                      /6 tickets selected for this booking.
+                      You can review your selected seats before payment.{" "}
+                      {selectedSeats.length}/6 tickets selected for this
+                      booking.
                     </p>
                   ) : (
                     <p>
