@@ -125,10 +125,15 @@
 .location-divider {
   width: 1px;
   height: 22px;
-  background: var(--rio-border-subtle);
+  background: var(--rio-text-muted);
 }
 
 .navbar-user {
+  display: flex;
+  align-items: center;
+  margin-right: 10px;
+  gap: 18px;
+  font-size: 13px;
   text-decoration: none;
   color: #f5f2ec;
   cursor: pointer;
@@ -137,6 +142,27 @@
 
 .navbar-user:hover {
   color: #e3b757;
+}
+
+.navbar-user + .rio-button--login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 14px;
+  border: 1px solid rgba(227, 183, 87, 0.45);
+  border-radius: 4px;
+  background: transparent;
+  color: #e3b757;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.navbar-user + .rio-button--login:hover {
+  background: #e3b757;
+  color: #111116;
 }
 
 @media (max-width: 1200px) {

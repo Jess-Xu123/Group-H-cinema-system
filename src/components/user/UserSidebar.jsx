@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { User, Ticket, Gift, Settings } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import "../../css/user/UserSidebar.css";
 
@@ -8,14 +9,26 @@ export default function UserSidebar() {
   const fullName = user?.full_name || "Rio Member";
 
   const menuItems = [
-    { label: "Profile", path: "/account/profile", icon: "♙" },
-    { label: "Orders", path: "/account/orders", icon: "▣" },
+    {
+      label: "Profile",
+      path: "/account/profile",
+      icon: <User size={16} strokeWidth={1.75} />,
+    },
+    {
+      label: "Orders",
+      path: "/account/orders",
+      icon: <Ticket size={16} strokeWidth={1.75} />,
+    },
     {
       label: "Coupons & loyalty",
       path: "/account/coupons",
-      icon: "♔",
+      icon: <Gift size={16} strokeWidth={1.75} />,
     },
-    { label: "Settings", path: "/account/settings", icon: "⚙" },
+    {
+      label: "Settings",
+      path: "/account/settings",
+      icon: <Settings size={16} strokeWidth={1.75} />,
+    },
   ];
 
   return (
@@ -23,7 +36,7 @@ export default function UserSidebar() {
       <div className="user-sidebar-heading">
         <span className="user-sidebar-eyebrow">MY RIO</span>
         <h2>{fullName}</h2>
-        <p>Rio member · Since 2025</p>
+        <p>Rio membership</p>
       </div>
 
       <nav className="user-sidebar-nav" aria-label="My account">
@@ -50,7 +63,6 @@ export default function UserSidebar() {
           Rio.
         </p>
       </div>
-
     </aside>
   );
 }
