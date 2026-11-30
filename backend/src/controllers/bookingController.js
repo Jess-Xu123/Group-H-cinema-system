@@ -901,6 +901,7 @@ async function markBookingPaidInTransaction(
     `
     UPDATE bookings
     SET status = 'paid',
+    expires_at = NULL,
         stripe_payment_id = COALESCE($2, stripe_payment_id)
     WHERE id = $1
     RETURNING *

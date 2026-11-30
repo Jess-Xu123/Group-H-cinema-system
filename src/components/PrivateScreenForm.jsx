@@ -27,7 +27,7 @@ export default function PrivateScreeningForm() {
 
       setSubmittedReceipt({
         referenceCode:
-          result.enquiry?.referenceCode || `RIO-ENQ-${result.enquiry?.id}`,
+          result.enquiry?.reference_code || `RIO-ENQ-${result.enquiry?.id}`,
         ...payload,
       });
 

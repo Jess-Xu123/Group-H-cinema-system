@@ -422,7 +422,7 @@ async function createCheckoutSession(req, res) {
           `${clientUrl}/booking-success?session_id={CHECKOUT_SESSION_ID}`,
 
         cancel_url:
-          `${clientUrl}/checkout?booking_id=${booking.id}`,
+          `${clientUrl}/checkout?booking_id=${booking.id}&payment=cancelled`,
       },
       {
         idempotencyKey: paymentAttempt.idempotency_key,
