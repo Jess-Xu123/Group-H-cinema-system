@@ -336,6 +336,8 @@ async function holdSeats(req, res) {
       JOIN movies m ON m.id = s.movie_id
       JOIN halls h ON h.id = s.hall_id
       WHERE s.id = $1
+        AND s.is_private_company = FALSE
+        AND m.is_published = TRUE
       FOR UPDATE OF s
       `,
       [showtimeId],
