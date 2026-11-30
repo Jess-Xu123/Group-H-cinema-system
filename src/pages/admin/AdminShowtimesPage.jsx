@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   getAdminShowtimes,
   getShowtimeOptions,
@@ -45,6 +46,7 @@ function getLocalDate(value) {
 }
 
 function AdminShowtimesPage() {
+  const navigate = useNavigate();
   const [showtimes, setShowtimes] = useState([]);
   const [movies, setMovies] = useState([]);
   const [halls, setHalls] = useState([]);
@@ -501,6 +503,35 @@ function AdminShowtimesPage() {
               </div>
 
               <div className="showtime-item-actions">
+                {(() => {
+                  const isPast = new Date(showtime.start_time) <= new Date();
+                  const isPrivate = Boolean(showtime.is_private_company);
+                  const isUnavailableForSale = isPast || isPrivate;
+
+                  return (
+                    <button
+                      type="button"
+                      className="showtime-sell-button"
+                      disabled={isUnavailableForSale}
+                      title={
+                        isPrivate
+                          ? "Private screening — counter ticket sales disabled"
+                          : isPast
+                            ? "Cannot sell tickets for past screenings"
+                            : "Sell tickets"
+                      }
+                      onClick={() => {
+                        if (isUnavailableForSale) return;
+                        navigate(`/seats/${showtime.id}`, {
+                          state: { isPosMode: true },
+                        });
+                      }}
+                    >
+                      {isPrivate ? "Private" : isPast ? "Ended" : "Sell Tickets"}
+                    </button>
+                  );
+                })()}
+
                 <button
                   type="button"
                   className="showtime-edit-button"

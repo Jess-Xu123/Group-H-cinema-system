@@ -4,6 +4,8 @@ import BookingProgress from "../../components/BookingProgress";
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
 import { getShowtimeSeats, joinShowtimeWaitlist } from "../../api/cinemaApi";
+import { useAuth } from "../../context/AuthContext";
+import { createStaffOfflineBooking } from "../../api/bookingApi";
 import "../../css/Showtimes.css";
 import "../../css/BookingPanels.css";
 import "../../css/SeatSelection.css";
@@ -84,6 +86,13 @@ export default function SeatSelectionPage() {
   const [seatLimitNotice, setSeatLimitNotice] = useState("");
   const isLoading = loadedShowtimeId !== showtimeId;
   const currentError = error?.showtimeId === showtimeId ? error.message : "";
+
+  const { user } = useAuth();
+  const isStaffOrAdmin = user?.role === "staff" || user?.role === "admin";
+  const isPosMode = Boolean(navigationState?.isPosMode && isStaffOrAdmin);
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [isSubmittingPos, setIsSubmittingPos] = useState(false);
+  const [posError, setPosError] = useState("");
 
   //Call getShowtimeSeats to get screenings, booked seats, selected seats
   useEffect(() => {
@@ -180,6 +189,8 @@ export default function SeatSelectionPage() {
     : 0;
 
   function toggleSeat(row, position, number) {
+    if (isBookingClosed) return;
+
     const key = seatKey(row, position);
     const dbSeatKey = seatKey(row, number);
     // Keep the reserved accessibility seat unavailable.
@@ -219,6 +230,37 @@ export default function SeatSelectionPage() {
     });
   }
 
+  // staff/admin offline purchase
+  async function handleOfflinePurchase() {
+    if (selectedSeats.length === 0) return;
+
+    setIsSubmittingPos(true);
+    setPosError("");
+
+    try {
+      const result = await createStaffOfflineBooking({
+        showtime_id: showtimeId,
+        seats: selectedSeats.map((seat) => ({
+          row_number: seat.row,
+          seat_number: selectedSeatNumber(seat),
+          ticket_type: seat.ticket_type || "normal",
+        })),
+        customer_email: customerEmail,
+      });
+
+      navigate("/booking-success", {
+        state: {
+          offlineBooking: result.booking,
+          isStaffPos: true,
+        },
+      });
+    } catch (err) {
+      setPosError(err.message || "Failed to issue offline tickets.");
+    } finally {
+      setIsSubmittingPos(false);
+    }
+  }
+
   const hasOpenSeat = screening
     ? getSeatRowNumbers(screening.total_rows).some((row) =>
         getSeatNumbers(row, Number(screening.seats_per_row)).some(
@@ -229,6 +271,11 @@ export default function SeatSelectionPage() {
       )
     : true;
   const isSoldOut = Boolean(screening && !hasOpenSeat);
+  const isPastScreening = Boolean(
+    screening?.start_time && new Date(screening.start_time) <= new Date()
+  );
+  const isPrivateScreening = Boolean(screening?.is_private);
+  const isBookingClosed = isPastScreening || isPrivateScreening;
 
   async function handleJoinWaitlist(event) {
     event.preventDefault();
@@ -297,6 +344,17 @@ export default function SeatSelectionPage() {
               </p>
             </header>
 
+            {isPosMode && (
+              <div className="pos-mode-banner" role="status">
+                <span>
+                  Staff Counter Mode · Direct Offline Ticketing (No Stripe Checkout)
+                </span>
+                <span className="pos-mode-operator">
+                  Operator: {user?.email}
+                </span>
+              </div>
+            )}
+
             <div className="seat-selection-layout">
               <section
                 className="seat-map-panel booking-seat-panel"
@@ -357,7 +415,7 @@ export default function SeatSelectionPage() {
                                     ? "seat-gap-warning"
                                     : ""
                             }`}
-                            disabled={unavailable}
+                            disabled={unavailable|| isBookingClosed}
                             aria-pressed={isSelected}
                             aria-label={`Row ${row}, seat ${number}${
                               isBooked
@@ -443,8 +501,53 @@ export default function SeatSelectionPage() {
                   <span>Total</span>
                   <strong>€ {total.toFixed(2)}</strong>
                 </div>
-                {selectedSeats.length > 0 &&
-                  selectedSeats.length <= MAX_TICKETS_PER_BOOKING && (
+                { isPrivateScreening ? (
+                <p className="showtimes-feedback showtimes-error" role="alert">
+                  This is a private company screening. Individual ticket sales are disabled.
+                </p>
+                ) : isPastScreening ? (
+                  <p className="showtimes-feedback showtimes-error" role="alert">
+                    This screening has already started or ended. Ticket sales are closed.
+                  </p>
+                ) : (
+                  selectedSeats.length > 0 &&
+                  selectedSeats.length <= MAX_TICKETS_PER_BOOKING &&
+                  (isPosMode ? (
+                    <div className="pos-checkout-box">
+                      <label className="pos-customer-label" htmlFor="pos-customer-email">
+                        Customer Email (optional, for loyalty points)
+                      </label>
+                      <input
+                        id="pos-customer-email"
+                        name="customerEmail"
+                        type="email"
+                        className="pos-customer-input"
+                        value={customerEmail}
+                        onChange={(e) => setCustomerEmail(e.target.value)}
+                        placeholder="Leave blank for walk-in guest"
+                      />
+
+                      {posError && (
+                        <p
+                          className="showtimes-feedback showtimes-error pos-error-text"
+                          role="alert"
+                        >
+                          {posError}
+                        </p>
+                      )}
+
+                      <button
+                        className="movie-select-seats"
+                        type="button"
+                        disabled={isSubmittingPos}
+                        onClick={handleOfflinePurchase}
+                      >
+                        {isSubmittingPos
+                          ? "Issuing tickets..."
+                          : `Confirm Offline Payment · €${total.toFixed(2)}`}
+                      </button>
+                    </div>
+                  ) : (
                     <button
                       className="movie-select-seats"
                       type="button"
@@ -452,7 +555,8 @@ export default function SeatSelectionPage() {
                     >
                       Continue to checkout <span aria-hidden="true">→</span>
                     </button>
-                  )}
+                  ))
+                )}
 
                 {isSoldOut && (
                   <div className="waitlist-box">

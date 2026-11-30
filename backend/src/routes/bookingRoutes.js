@@ -8,6 +8,7 @@ const {
   releaseBookingHold,
   cancelReservation,
   confirmOfflinePayment,
+  createStaffOfflineBooking,
   getAdminWaitlist,
   notifyWaitlistEntry,
   assignWaitlistSeat,
@@ -43,6 +44,13 @@ router.post(
   authMiddleware,
   requireStaffOrAdmin,
   confirmOfflinePayment
+);
+
+router.post(
+  "/staff-offline-purchase",
+  authMiddleware,
+  requireStaffOrAdmin,
+  createStaffOfflineBooking
 );
 
 router.get("/admin/waitlist", authMiddleware, requireStaffOrAdmin, getAdminWaitlist);
