@@ -20,8 +20,9 @@
 
 .showtime-form-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 18px;
+  align-items: end;
 }
 
 .showtime-form-grid label,
@@ -54,15 +55,19 @@
 }
 
 .showtime-checkbox-label {
+  grid-column: span 1;
   flex-direction: row !important;
   align-items: center;
-  gap: 10px !important;
-  min-height: 42px;
+  gap: 8px !important;
+  min-height: 36px;
+  margin-top: 2px;
+  cursor: pointer;
 }
 
 .showtime-checkbox-label input {
   width: 17px;
   height: 17px;
+  accent-color: #b18a4a;
 }
 
 .showtime-form-actions {
@@ -113,23 +118,24 @@
 .showtime-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .showtime-list-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  padding: 16px;
-  border: 1px solid #e5e5e5;
-  border-radius: 9px;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid #e7e1d6;
+  border-radius: 8px;
+  background: #fff;
 }
 
 .showtime-item-main {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -137,64 +143,79 @@
   width: 76px;
   height: 112px;
   object-fit: cover;
-  border-radius: 5px;
+  border-radius: 4px;
+  background: #f5f2ec;
 }
 
 .showtime-item-info h3 {
-  margin: 0 0 8px;
-  font-size: 18px;
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #29272d;
 }
 
 .showtime-item-info p {
-  margin: 4px 0;
+  margin: 2px 0;
   color: #666;
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .showtime-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 9px;
+  gap: 5px;
+  margin-top: 6px;
 }
 
 .showtime-tags span {
-  padding: 4px 8px;
+  padding: 2px 7px;
   border-radius: 4px;
-  background: #f0eee9;
-  color: #62543d;
+  background: #f5f0e5;
+  color: #8d6a27;
   font-size: 12px;
+  font-weight: 500;
 }
 
 .showtime-item-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
 }
-
 
 /* Form buttons */
 .showtime-form-actions button {
   padding: 12px 22px;
-  border: 1px solid #a18443;
-  border-radius: 4px;
   background: #29272d;
-  color: #e3d1a3;
+  border: 1px solid #a18443;
+  border-radius: 6px;
   font-family: inherit;
+  color: #e3b757;
   font-size: 16px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition:
+    background 0.2s ease,
+    opacity 0.2s ease;
 }
 
-.showtime-form-actions button:hover:not(:disabled) {
-  background: #45414a;
+.showtime-form-actions
+  button:not(.showtime-cancel-button):hover:not(:disabled) {
+  background: #3e3b44;
+}
+
+.showtime-form-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .showtime-form-actions .showtime-cancel-button {
   margin-left: 10px;
   border: 1px solid #d5cbb8;
+  border-radius: 6px;
   background: transparent;
   color: #29272d;
+  font-weight: 500;
 }
 
 .showtime-form-actions .showtime-cancel-button:hover {
@@ -205,7 +226,7 @@
 .showtime-edit-button {
   align-self: center;
   flex-shrink: 0;
-  padding: 9px 24px;
+  padding: 7px 22px;
   border: 1px solid #a18443;
   border-radius: 4px;
   background: #29272d;
@@ -221,19 +242,21 @@
 }
 
 /* Sell button */
-.showtime-sell-button{
+.showtime-sell-button {
   align-self: center;
   flex-shrink: 0;
-  padding: 9px 20px;
+  padding: 6px 14px;
   margin-right: 10px;
-  border: 1px solid #a18443;
+  border: 1px solid #d4a644;
   border-radius: 4px;
   background: #f5f5f5;
   color: #282725;
   font-family: inherit;
   font-size: 16px;
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition:
+    background 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .showtime-sell-button:hover:not(:disabled) {
@@ -250,7 +273,7 @@
   margin-left: 10px;
   align-self: center;
   flex-shrink: 0;
-  padding: 9px 20px;
+  padding: 7px 18px;
   border: 1px solid #b65c54;
   border-radius: 4px;
   background: transparent;
@@ -288,6 +311,11 @@
   background: #eae5db;
 }
 
+@media (max-width: 1100px) {
+  .showtime-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 @media (max-width: 900px) {
   .showtime-filters {

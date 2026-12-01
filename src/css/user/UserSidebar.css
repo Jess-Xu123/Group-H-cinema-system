@@ -49,7 +49,9 @@
   color: #77736d;
   font-size: 12px;
   text-decoration: none;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .user-sidebar-link:hover {
@@ -58,16 +60,19 @@
 }
 
 .user-sidebar-link.active {
-  background: #fffefa;
+  background: #fffefb;
   color: #29272d;
   font-weight: 600;
 }
 
 .user-sidebar-icon {
-  width: 14px;
-  color: #8d6a27;
-  font-size: 15px;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: currentColor;
+  flex-shrink: 0;
 }
 
 .user-sidebar-note {

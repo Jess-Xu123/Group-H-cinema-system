@@ -1,30 +1,65 @@
 import { NavLink } from "react-router-dom";
+import {
+  LayoutGrid,
+  Film,
+  Calendar,
+  Armchair,
+  Ticket,
+  Users,
+  Lock,
+  Settings,
+} from "lucide-react";
 
 function AdminSidebar({ userRole }) {
   const menuItems = [
-    { label: "Dashboard", path: "/admin", icon: "bi bi-grid" },
-    { label: "Movies", path: "/admin/movies", icon: "bi bi-film" },
-    { label: "Rooms & Halls", path: "/admin/halls", icon: "bi bi-building" },
-    { label: "Bookings", path: "/admin/bookings", icon: "bi bi-ticket-perforated" },
-    { label: "Showtimes", path: "/admin/showtimes", icon: "bi bi-tags" },
-    { label: "Private Screenings", path: "/admin/private-screenings", icon: "bi bi-tags" },
-    { label: "Settings", path: "/admin/settings", icon: "bi bi-building-lock" },
+    { label: "Dashboard", path: "/admin", icon: <LayoutGrid size={16} /> },
+    {
+      label: "Rooms & Halls",
+      path: "/admin/halls",
+      icon: <Armchair size={16} />,
+    },
+    {
+      label: "Bookings",
+      path: "/admin/bookings",
+      icon: <Ticket size={16} />,
+    },
+    {
+      label: "Private Screenings",
+      path: "/admin/private-screenings",
+      icon: <Lock size={16} />,
+    },
+    { label: "Movies", path: "/admin/movies", icon: <Film size={16} /> },
+    {
+      label: "Showtimes",
+      path: "/admin/showtimes",
+      icon: <Calendar size={16} />,
+    },
+
+    {
+      label: "Settings",
+      path: "/admin/settings",
+      icon: <Settings size={16} />,
+    },
   ];
 
   // Only Owner (admin) can manage users
   if (userRole === "admin") {
-    menuItems.splice(4, 0, {
+    menuItems.splice(7, 0, {
       label: "Users",
       path: "/admin/users",
-      icon: "bi bi-people",
+      icon: <Users size={16} />,
     });
   }
 
   return (
     <aside className="admin-sidebar">
       <div className="admin-sidebar-header">
-        <h2>RIO Cinema</h2>
-        <span>ADMIN PANEL</span>
+        <span className="admin-sidebar-eyebrow">ADMIN SYSTEM</span>
+        <span className="admin-sidebar-role">
+          {userRole === "admin"
+            ? "Owner · All locations"
+            : "Staff · Operations"}
+        </span>
       </div>
 
       <nav className="admin-sidebar-nav">
@@ -37,17 +72,11 @@ function AdminSidebar({ userRole }) {
               `admin-sidebar-link ${isActive ? "active" : ""}`
             }
           >
-            <i className={item.icon}></i>
+            {item.icon}
             <span>{item.label}</span>
           </NavLink>
         ))}
       </nav>
-
-      <div className="admin-sidebar-footer">
-        <span>
-          {userRole === "admin" ? "Owner" : "Staff"}
-        </span>
-      </div>
     </aside>
   );
 }

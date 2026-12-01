@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Euro, TicketCheck, Armchair, Clock } from "lucide-react";
+import { Calendar, ArrowRight } from "lucide-react";
 import {
   getDashboardAlerts,
   getTodayProgramme,
@@ -12,30 +14,35 @@ import {
   removeAdminWaitlistEntry,
 } from "../../api/cinemaApi";
 
-const overviewItems = (unpaidReservations, confirmedTickets, ticketSales, roomOccupancy) => [
+const overviewItems = (
+  unpaidReservations,
+  confirmedTickets,
+  ticketSales,
+  roomOccupancy,
+) => [
   {
     title: "Ticket Sales",
     value: `€${Number(ticketSales).toFixed(2)}`,
     description: "Confirmed ticket revenue today",
-    icon: "bi bi-currency-euro",
+    icon: <Euro size={20} strokeWidth={1.75} />,
   },
   {
     title: "Confirmed Tickets",
     value: confirmedTickets,
     description: "Across today's confirmed screenings",
-    icon: "bi bi-ticket-perforated",
+    icon: <TicketCheck size={20} strokeWidth={1.75} />,
   },
   {
     title: "Room Occupancy",
     value: `${Number(roomOccupancy).toFixed(2)}%`,
     description: "Booked seats / total capacity",
-    icon: "bi bi-bar-chart",
+    icon: <Armchair size={20} strokeWidth={1.75} />,
   },
   {
     title: "Unpaid Reservations",
     value: unpaidReservations,
     description: "Awaiting payment",
-    icon: "bi bi-clock-history",
+    icon: <Clock size={20} strokeWidth={1.75} />,
   },
 ];
 
@@ -74,7 +81,6 @@ function formatScreeningStart(value) {
   return `${dateStr} · ${timeStr}`;
 }
 
-
 function DashboardPage() {
   const [alerts, setAlerts] = useState({
     unpaidReservations: "—",
@@ -99,10 +105,10 @@ function DashboardPage() {
   const [waitlistActionId, setWaitlistActionId] = useState(null);
   const [waitlistMessage, setWaitlistMessage] = useState("");
 
-    useEffect(() => {
-      async function fetchAlerts() {
-        try {
-          const data = await getDashboardAlerts();
+  useEffect(() => {
+    async function fetchAlerts() {
+      try {
+        const data = await getDashboardAlerts();
 
         setAlerts({
           unpaidReservations: data.unpaidReservations,
@@ -111,107 +117,106 @@ function DashboardPage() {
           ticketSales: data.ticketSales,
           roomOccupancy: data.roomOccupancy,
         });
-        } catch (error) {
-          setAlertsError(error.message);
-        }
-      }
-
-      fetchAlerts();
-    }, []);
-
-    useEffect(() => {
-      async function fetchProgramme() {
-        try {
-          const data = await getTodayProgramme();
-          setProgramme(data.screenings);
-        } catch (error) {
-          setProgrammeError(error.message);
-        } finally {
-          setProgrammeLoading(false);
-        }
-      }
-
-      fetchProgramme();
-    }, []);
-
-    useEffect(() => {
-      async function fetchRooms() {
-        try {
-          const data = await getRoomOccupancy();
-          setRooms(data.rooms);
-        } catch (error) {
-          setRoomsError(error.message);
-        } finally {
-          setRoomsLoading(false);
-        }
-      }
-
-      fetchRooms();
-    }, []);
-
-    useEffect(() => {
-      async function loadWaitlist() {
-        try {
-          const data = await fetchAdminWaitlist();
-          setWaitlist(Array.isArray(data) ? data : data?.waitlist || []);
-        } catch (error) {
-          setWaitlistMessage(error.message);
-        } finally {
-          setWaitlistLoading(false);
-        }
-      }
-
-      loadWaitlist();
-    }, []);
-
-
-    async function handleNotifyWaitlist(waitlistId) {
-      setWaitlistActionId(waitlistId);
-      setWaitlistMessage("");
-      try {
-        const result = await notifyAdminWaitlistEntry(waitlistId);
-        setWaitlist((prev) =>
-          prev.map((item) =>
-            item.id === waitlistId ? { ...item, is_notified: true } : item
-          )
-        );
-        setWaitlistMessage(result?.message || "Customer notified.");
       } catch (error) {
-        setWaitlistMessage(error.message);
-      } finally {
-        setWaitlistActionId(null);
+        setAlertsError(error.message);
       }
     }
 
-    async function handleAssignWaitlistSeat(waitlistId) {
-      setWaitlistActionId(waitlistId);
-      setWaitlistMessage("");
+    fetchAlerts();
+  }, []);
+
+  useEffect(() => {
+    async function fetchProgramme() {
       try {
-        const result = await assignAdminWaitlistSeat(waitlistId);
-        setWaitlist((prev) => prev.filter((item) => item.id !== waitlistId));
-        setWaitlistMessage(
-          result?.message || "Seat assigned and customer notified."
-        );
+        const data = await getTodayProgramme();
+        setProgramme(data.screenings);
       } catch (error) {
-        setWaitlistMessage(error.message);
+        setProgrammeError(error.message);
       } finally {
-        setWaitlistActionId(null);
+        setProgrammeLoading(false);
       }
     }
 
-    async function handleRemoveWaitlist(waitlistId) {
-      setWaitlistActionId(waitlistId);
-      setWaitlistMessage("");
+    fetchProgramme();
+  }, []);
+
+  useEffect(() => {
+    async function fetchRooms() {
       try {
-        const result = await removeAdminWaitlistEntry(waitlistId);
-        setWaitlist((prev) => prev.filter((item) => item.id !== waitlistId));
-        setWaitlistMessage(result?.message || "Removed from waiting list.");
+        const data = await getRoomOccupancy();
+        setRooms(data.rooms);
+      } catch (error) {
+        setRoomsError(error.message);
+      } finally {
+        setRoomsLoading(false);
+      }
+    }
+
+    fetchRooms();
+  }, []);
+
+  useEffect(() => {
+    async function loadWaitlist() {
+      try {
+        const data = await fetchAdminWaitlist();
+        setWaitlist(Array.isArray(data) ? data : data?.waitlist || []);
       } catch (error) {
         setWaitlistMessage(error.message);
       } finally {
-        setWaitlistActionId(null);
+        setWaitlistLoading(false);
       }
     }
+
+    loadWaitlist();
+  }, []);
+
+  async function handleNotifyWaitlist(waitlistId) {
+    setWaitlistActionId(waitlistId);
+    setWaitlistMessage("");
+    try {
+      const result = await notifyAdminWaitlistEntry(waitlistId);
+      setWaitlist((prev) =>
+        prev.map((item) =>
+          item.id === waitlistId ? { ...item, is_notified: true } : item,
+        ),
+      );
+      setWaitlistMessage(result?.message || "Customer notified.");
+    } catch (error) {
+      setWaitlistMessage(error.message);
+    } finally {
+      setWaitlistActionId(null);
+    }
+  }
+
+  async function handleAssignWaitlistSeat(waitlistId) {
+    setWaitlistActionId(waitlistId);
+    setWaitlistMessage("");
+    try {
+      const result = await assignAdminWaitlistSeat(waitlistId);
+      setWaitlist((prev) => prev.filter((item) => item.id !== waitlistId));
+      setWaitlistMessage(
+        result?.message || "Seat assigned and customer notified.",
+      );
+    } catch (error) {
+      setWaitlistMessage(error.message);
+    } finally {
+      setWaitlistActionId(null);
+    }
+  }
+
+  async function handleRemoveWaitlist(waitlistId) {
+    setWaitlistActionId(waitlistId);
+    setWaitlistMessage("");
+    try {
+      const result = await removeAdminWaitlistEntry(waitlistId);
+      setWaitlist((prev) => prev.filter((item) => item.id !== waitlistId));
+      setWaitlistMessage(result?.message || "Removed from waiting list.");
+    } catch (error) {
+      setWaitlistMessage(error.message);
+    } finally {
+      setWaitlistActionId(null);
+    }
+  }
 
   return (
     <div className="admin-dashboard">
@@ -224,10 +229,10 @@ function DashboardPage() {
 
       <section className="dashboard-overview">
         {overviewItems(
-          alerts.unpaidReservations, 
+          alerts.unpaidReservations,
           alerts.confirmedTickets,
           alerts.ticketSales,
-          alerts.roomOccupancy
+          alerts.roomOccupancy,
         ).map((item) => (
           <div className="dashboard-stat-card" key={item.title}>
             <div className="dashboard-stat-info">
@@ -236,35 +241,31 @@ function DashboardPage() {
               <p>{item.description}</p>
             </div>
 
-            <div className="dashboard-stat-icon">
-              <i className={item.icon}></i>
-            </div>
+            <div className="dashboard-stat-icon">{item.icon}</div>
           </div>
         ))}
       </section>
-      
+
       <section className="dashboard-programme">
         <div className="dashboard-section-header">
-            <div>
+          <div>
             <h2>Upcoming Movies</h2>
             <p>Published screenings and ticket sales</p>
-            </div>
+          </div>
 
-            <span className="dashboard-date-label">
-              Next 7 days
-            </span>
+          <span className="dashboard-date-label">Next 7 days</span>
         </div>
 
         <div className="dashboard-table-wrapper">
-            <table className="dashboard-table">
+          <table className="dashboard-table">
             <thead>
-                <tr>
+              <tr>
                 <th>Start</th>
                 <th>Film</th>
                 <th>Cinema / Room</th>
                 <th>Sold</th>
                 <th>Sales</th>
-                </tr>
+              </tr>
             </thead>
 
             <tbody>
@@ -287,10 +288,12 @@ function DashboardPage() {
                   </td>
                 </tr>
               ) : (
-                  programme.map((screening) => (
+                programme.map((screening) => (
                   <tr key={screening.showtime_id}>
                     <td>
-                      <strong>{formatScreeningStart(screening.start_time)}</strong>
+                      <strong>
+                        {formatScreeningStart(screening.start_time)}
+                      </strong>
                     </td>
                     <td>{screening.movie_title}</td>
                     <td>
@@ -302,33 +305,31 @@ function DashboardPage() {
                 ))
               )}
             </tbody>
-            </table>
+          </table>
         </div>
 
         <div className="dashboard-programme-footer">
-            <span>Screening information will be updated automatically.</span>
+          <span>Screening information will be updated automatically.</span>
 
-            <button
+          <button
             type="button"
             className="dashboard-manage-button"
-            onClick={() => window.location.href = "/admin/showtimes"}
-            >
+            onClick={() => (window.location.href = "/admin/showtimes")}
+          >
             Manage showtimes
-            <i className="bi bi-arrow-right"></i>
-            </button>
+            <ArrowRight size={15} />
+          </button>
         </div>
       </section>
 
       <section className="dashboard-rooms">
         <div className="dashboard-section-header">
-            <div>
+          <div>
             <h2>Room by Room</h2>
             <p>Occupancy across your cinemas</p>
-            </div>
+          </div>
 
-            <span className="dashboard-date-label">
-            Today's overview
-            </span>
+          <span className="dashboard-date-label">Today's overview</span>
         </div>
 
         <div className="dashboard-rooms-grid">
@@ -377,7 +378,9 @@ function DashboardPage() {
 
                 <div className="dashboard-room-details">
                   <span>Seats Sold</span>
-                  <strong>{room.seats_sold} / {room.capacity}</strong>
+                  <strong>
+                    {room.seats_sold} / {room.capacity}
+                  </strong>
                 </div>
               </div>
             ))
@@ -385,60 +388,59 @@ function DashboardPage() {
         </div>
 
         <div className="dashboard-rooms-footer">
-            <span>Occupancy is calculated from confirmed bookings.</span>
+          <span>Occupancy is calculated from confirmed bookings.</span>
         </div>
       </section>
 
       <section className="dashboard-attention">
         <div className="dashboard-section-header">
-            <div>
+          <div>
             <h2>Needs a Little Attention</h2>
             <p>Important updates for your cinemas</p>
-            </div>
+          </div>
         </div>
 
         <div className="dashboard-alert-list">
-          {alertsError && (
-            <p className="dashboard-error">{alertsError}</p>
-          )}
-            <div className="dashboard-alert-item">
+          {alertsError && <p className="dashboard-error">{alertsError}</p>}
+          <div className="dashboard-alert-item">
             <div className="dashboard-alert-icon">
-                <i className="bi bi-clock-history"></i>
+              <Clock size={18} />
             </div>
 
             <div className="dashboard-alert-info">
-                <h3>Unpaid Reservations</h3>
-                <p>Reservations waiting for payment.</p>
+              <h3>Unpaid Reservations</h3>
+              <p>Reservations waiting for payment.</p>
             </div>
 
             <span className="dashboard-alert-count">
               {alerts.unpaidReservations}
             </span>
-            </div>
+          </div>
 
-            <div className="dashboard-alert-item">
+          <div className="dashboard-alert-item">
             <div className="dashboard-alert-icon">
-                <i className="bi bi-calendar-event"></i>
+              <Calendar size={18} />
             </div>
 
             <div className="dashboard-alert-info">
-                <h3>Upcoming Screenings</h3>
-                <p>Screenings starting within 30 minutes.</p>
+              <h3>Upcoming Screenings</h3>
+              <p>Screenings starting within 30 minutes.</p>
             </div>
 
             <span className="dashboard-alert-count">
               {alerts.upcomingScreenings}
             </span>
-            </div>
+          </div>
         </div>
       </section>
-
 
       <section className="dashboard-programme">
         <div className="dashboard-section-header">
           <div>
             <h2>Waiting List Management</h2>
-            <p>Notify waitlisted customers, assign open seats, or remove entries</p>
+            <p>
+              Notify waitlisted customers, assign open seats, or remove entries
+            </p>
           </div>
           <span className="dashboard-date-label">
             {waitlist.length} waiting
@@ -501,7 +503,13 @@ function DashboardPage() {
                           : "—"}
                       </td>
                       <td>
-                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: "8px",
+                            flexWrap: "wrap",
+                          }}
+                        >
                           <button
                             type="button"
                             className="dashboard-manage-button"
@@ -536,7 +544,6 @@ function DashboardPage() {
           </table>
         </div>
       </section>
-
     </div>
   );
 }

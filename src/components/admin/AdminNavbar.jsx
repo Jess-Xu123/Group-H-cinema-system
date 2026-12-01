@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { logoutUser } from "../../api/authApi";
 
@@ -19,18 +20,26 @@ function AdminNavbar({ userRole }) {
   return (
     <header className="admin-navbar">
       <div className="admin-navbar-title">
-        <h2>Admin Panel</h2>
+        <Link to="/" className="auth-brand">
+          <img
+            className="rio-logo-image"
+            src="/assets/rio-marquee-logo.png"
+            alt=""
+          />
+        </Link>
       </div>
 
       <div className="admin-navbar-actions">
+        <Link to="/" className="admin-view-website">
+          <span>View movie site</span>
+          <ArrowUpRight size={14} />
+        </Link>
+
+        <span className="admin-navbar-divider" aria-hidden="true" />
+
         <span className="admin-role-label">
           {userRole === "admin" ? "Owner" : "Staff"}
         </span>
-
-        <Link to="/" className="admin-view-website">
-          <i className="bi bi-box-arrow-up-right"></i>
-          <span>View Website</span>
-        </Link>
 
         <button
           type="button"

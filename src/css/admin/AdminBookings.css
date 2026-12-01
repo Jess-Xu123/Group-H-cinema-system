@@ -17,17 +17,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
-  border: 1px solid #d7d7d7;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #ded8cd;
   border-radius: 6px;
   background: #ffffff;
-  color: #333333;
+  color: #29272d;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .booking-refresh-button:hover {
@@ -224,7 +224,7 @@
 }
 
 .booking-table td {
-  padding: 15px 12px;
+  padding: 12px;
   border-bottom: 1px solid #eeeeee;
   color: #333333;
   font-size: 12px;
@@ -259,18 +259,18 @@
 .booking-movie-cell {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-width: 140px;
-  max-width: 190px;
+  gap: 12px;
+  min-width: 170px;
+  max-width: 230px;
   font-weight: 600;
   line-height: 1.4;
 }
 
 .booking-movie-poster {
-  width: 34px;
-  height: 48px;
+  width: 46px;
+  height: 66px;
   flex-shrink: 0;
-  border-radius: 3px;
+  border-radius: 4px;
   object-fit: cover;
   background: #eeeeee;
 }
@@ -512,7 +512,7 @@
   transition: all 0.15s ease;
 }
 
-.admin-section-tab:hover{
+.admin-section-tab:hover {
   opacity: 1;
   background: rgba(255, 255, 255, 0.06);
 }

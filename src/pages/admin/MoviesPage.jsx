@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import MovieForm from "../../components/admin/MovieForm";
-import {
-  getAdminMovies,
-  deleteMovie
-} from "../../api/movieApi";
+import { getAdminMovies, deleteMovie } from "../../api/movieApi";
 import "../../css/admin/AdminMovies.css";
 
 function MoviesPage() {
@@ -43,8 +40,8 @@ function MoviesPage() {
 
     setTimeout(() => {
       movieFormRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
+        behavior: "smooth",
+        block: "start",
       });
     }, 100);
   }
@@ -52,16 +49,16 @@ function MoviesPage() {
   function handleMovieUpdated(updatedMovie) {
     setMovies((prevMovies) =>
       prevMovies.map((movie) =>
-        movie.id === updatedMovie.id ? updatedMovie : movie
-      )
-  );
+        movie.id === updatedMovie.id ? updatedMovie : movie,
+      ),
+    );
 
-  setEditingMovie(null);
+    setEditingMovie(null);
 
-  setTimeout(() => {
+    setTimeout(() => {
       movieFormRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
+        behavior: "smooth",
+        block: "start",
       });
     }, 100);
   }
@@ -72,43 +69,43 @@ function MoviesPage() {
 
   async function handleDeleteMovie(movie) {
     const confirmed = window.confirm(
-        `Are you sure you want to delete "${movie.title}"? This action cannot be undone.`
+      `Are you sure you want to delete "${movie.title}"? This action cannot be undone.`,
     );
 
-      if (!confirmed) {
-          return;
-      }
-
-      setDeletingMovieId(movie.id);
-      setDeleteError("");
-
-      try {
-          await deleteMovie(movie.id);
-
-          setMovies((prevMovies) =>
-          prevMovies.filter((item) => item.id !== movie.id)
-          );
-
-          if (editingMovie?.id === movie.id) {
-          setEditingMovie(null);
-          }
-      } catch (err) {
-          setDeleteError(err.message);
-      } finally {
-          setDeletingMovieId(null);
-      }
+    if (!confirmed) {
+      return;
     }
 
-    function handleEditMovie(movie) {
-        setEditingMovie(movie);
+    setDeletingMovieId(movie.id);
+    setDeleteError("");
 
-        setTimeout(() => {
-            movieFormRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-            });
-        }, 100);
+    try {
+      await deleteMovie(movie.id);
+
+      setMovies((prevMovies) =>
+        prevMovies.filter((item) => item.id !== movie.id),
+      );
+
+      if (editingMovie?.id === movie.id) {
+        setEditingMovie(null);
+      }
+    } catch (err) {
+      setDeleteError(err.message);
+    } finally {
+      setDeletingMovieId(null);
     }
+  }
+
+  function handleEditMovie(movie) {
+    setEditingMovie(movie);
+
+    setTimeout(() => {
+      movieFormRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }, 100);
+  }
 
   return (
     <div className="admin-movies-page">
@@ -117,14 +114,14 @@ function MoviesPage() {
         <p>Manage movies in RIO Cinema.</p>
       </div>
 
-    <div ref={movieFormRef} className="movie-form-section">
-    <MovieForm
-        onMovieAdded={handleMovieAdded}
-        editingMovie={editingMovie}
-        onMovieUpdated={handleMovieUpdated}
-        onCancelEdit={handleCancelEdit}
-    />
-    </div>
+      <div ref={movieFormRef} className="movie-form-section">
+        <MovieForm
+          onMovieAdded={handleMovieAdded}
+          editingMovie={editingMovie}
+          onMovieUpdated={handleMovieUpdated}
+          onCancelEdit={handleCancelEdit}
+        />
+      </div>
 
       <section className="movie-list-section">
         <h2>Movies</h2>
@@ -133,13 +130,9 @@ function MoviesPage() {
 
         {error && <p className="form-error">{error}</p>}
 
-        {!isLoading && !error && movies.length === 0 && (
-          <p>No movies found.</p>
-        )}
+        {!isLoading && !error && movies.length === 0 && <p>No movies found.</p>}
 
-        {deleteError && (
-          <p className="form-error">{deleteError}</p>
-        )}
+        {deleteError && <p className="form-error">{deleteError}</p>}
 
         {!isLoading && movies.length > 0 && (
           <div className="movie-list">
@@ -157,25 +150,37 @@ function MoviesPage() {
                   <p>{movie.duration_min} minutes</p>
                   <p>Age Rating: {movie.age_rating}</p>
 
-                  <span>
+                  <span
+                    className={
+                      movie.is_published
+                        ? "badge-published"
+                        : "badge-unpublished"
+                    }
+                  >
                     {movie.is_published ? "Published" : "Unpublished"}
                   </span>
-                    {movie.is_upcoming && <span> Upcoming</span>}
+
+                  {movie.is_upcoming && (
+                    <span className="badge-upcoming">Upcoming</span>
+                  )}
                 </div>
 
-                <button type="button" className="movie-edit-button" onClick={() => handleEditMovie(movie)}>
-                    Edit
+                <button
+                  type="button"
+                  className="movie-edit-button"
+                  onClick={() => handleEditMovie(movie)}
+                >
+                  Edit
                 </button>
 
                 <button
-                type="button"
-                className="movie-delete-button"
-                onClick={() => handleDeleteMovie(movie)}
-                disabled={deletingMovieId === movie.id}
+                  type="button"
+                  className="movie-delete-button"
+                  onClick={() => handleDeleteMovie(movie)}
+                  disabled={deletingMovieId === movie.id}
                 >
-                {deletingMovieId === movie.id ? "Deleting..." : "Delete"}
+                  {deletingMovieId === movie.id ? "Deleting..." : "Delete"}
                 </button>
-                
               </div>
             ))}
           </div>

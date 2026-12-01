@@ -1,8 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import {
-  getAdminBookings,
-  confirmOfflinePayment,
-} from "../../api/bookingApi";
+import { RefreshCw, Search, Loader2, Ticket } from "lucide-react";
+import { getAdminBookings, confirmOfflinePayment } from "../../api/bookingApi";
 import "../../css/admin/AdminBookings.css";
 
 const STATUS_OPTIONS = [
@@ -109,8 +107,7 @@ function BookingsPage() {
         .join(" ")
         .toLowerCase();
 
-      const matchesSearch =
-        !keyword || searchableText.includes(keyword);
+      const matchesSearch = !keyword || searchableText.includes(keyword);
 
       return matchesStatus && matchesSearch;
     });
@@ -120,32 +117,28 @@ function BookingsPage() {
     return {
       all: bookings.length,
       checkout_locked: bookings.filter(
-        (booking) => booking.status === "checkout_locked"
+        (booking) => booking.status === "checkout_locked",
       ).length,
       reserved_unpaid: bookings.filter(
-        (booking) => booking.status === "reserved_unpaid"
+        (booking) => booking.status === "reserved_unpaid",
       ).length,
-      paid: bookings.filter(
-        (booking) => booking.status === "paid"
-      ).length,
-      cancelled: bookings.filter(
-        (booking) => booking.status === "cancelled"
-      ).length,
-      expired: bookings.filter(
-        (booking) => booking.status === "expired"
-      ).length,
+      paid: bookings.filter((booking) => booking.status === "paid").length,
+      cancelled: bookings.filter((booking) => booking.status === "cancelled")
+        .length,
+      expired: bookings.filter((booking) => booking.status === "expired")
+        .length,
     };
   }, [bookings]);
 
   function toggleBookingDetails(bookingId) {
     setExpandedBookingId((currentId) =>
-      currentId === bookingId ? null : bookingId
+      currentId === bookingId ? null : bookingId,
     );
   }
 
   async function handleConfirmPayment(booking) {
     const confirmed = window.confirm(
-      `Confirm offline payment for booking #${booking.booking_id}?`
+      `Confirm offline payment for booking #${booking.booking_id}?`,
     );
 
     if (!confirmed) return;
@@ -161,17 +154,15 @@ function BookingsPage() {
         previousBookings.map((item) =>
           item.booking_id === booking.booking_id
             ? { ...item, status: "paid" }
-            : item
-        )
+            : item,
+        ),
       );
 
       setSuccessMessage(
-        `Offline payment for booking #${booking.booking_id} confirmed successfully.`
+        `Offline payment for booking #${booking.booking_id} confirmed successfully.`,
       );
     } catch (err) {
-      setActionError(
-        err.message || "Unable to confirm offline payment."
-      );
+      setActionError(err.message || "Unable to confirm offline payment.");
     } finally {
       setProcessingBookingId(null);
     }
@@ -197,7 +188,7 @@ function BookingsPage() {
           onClick={handleRefresh}
           disabled={isLoading}
         >
-          <i className="bi bi-arrow-clockwise"></i>
+          <RefreshCw size={15} className={isLoading ? "spin" : ""} />
           {isLoading ? "Loading..." : "Refresh"}
         </button>
       </div>
@@ -221,16 +212,14 @@ function BookingsPage() {
 
         <div className="booking-stat-card">
           <span className="booking-stat-label">Cancelled / Expired</span>
-          <strong>
-            {bookingCounts.cancelled + bookingCounts.expired}
-          </strong>
+          <strong>{bookingCounts.cancelled + bookingCounts.expired}</strong>
         </div>
       </section>
 
       {/* Search and filters */}
       <section className="booking-filter-section">
         <div className="booking-search-wrapper">
-          <i className="bi bi-search"></i>
+          <Search size={16} />
           <input
             type="text"
             value={searchTerm}
@@ -291,14 +280,14 @@ function BookingsPage() {
 
         {isLoading && bookings.length === 0 && (
           <div className="booking-state-message">
-            <i className="bi bi-arrow-repeat"></i>
+            <Loader2 size={24} className="spin" />
             <p>Loading bookings...</p>
           </div>
         )}
 
         {!isLoading && !error && filteredBookings.length === 0 && (
           <div className="booking-state-message">
-            <i className="bi bi-ticket-perforated"></i>
+            <Ticket size={28} />
             <p>
               {bookings.length === 0
                 ? "No bookings found."
@@ -324,8 +313,7 @@ function BookingsPage() {
 
               <tbody>
                 {filteredBookings.map((booking) => {
-                  const isExpanded =
-                    expandedBookingId === booking.booking_id;
+                  const isExpanded = expandedBookingId === booking.booking_id;
 
                   const isProcessing =
                     processingBookingId === booking.booking_id;
@@ -341,9 +329,7 @@ function BookingsPage() {
                         </td>
 
                         <td>
-                          <strong>
-                            {booking.customer_name || "Guest"}
-                          </strong>
+                          <strong>{booking.customer_name || "Guest"}</strong>
                           <span className="booking-secondary-text">
                             {booking.customer_email || "—"}
                           </span>
@@ -365,9 +351,7 @@ function BookingsPage() {
                         <td>
                           <span>{formatDate(booking.start_time)}</span>
                           <span className="booking-secondary-text">
-                            {booking.city
-                              ? `${booking.city} · `
-                              : ""}
+                            {booking.city ? `${booking.city} · ` : ""}
                             {booking.hall_name || "—"}
                           </span>
                         </td>
@@ -400,9 +384,7 @@ function BookingsPage() {
                               <button
                                 type="button"
                                 className="booking-payment-button"
-                                onClick={() =>
-                                  handleConfirmPayment(booking)
-                                }
+                                onClick={() => handleConfirmPayment(booking)}
                                 disabled={isProcessing}
                               >
                                 {isProcessing
@@ -451,9 +433,7 @@ function BookingsPage() {
                                   <span className="booking-detail-label">
                                     Movie
                                   </span>
-                                  <strong>
-                                    {booking.movie_title || "—"}
-                                  </strong>
+                                  <strong>{booking.movie_title || "—"}</strong>
                                 </div>
 
                                 <div>
@@ -471,9 +451,7 @@ function BookingsPage() {
                                   </span>
                                   <strong>
                                     {booking.hall_name || "—"}
-                                    {booking.city
-                                      ? ` · ${booking.city}`
-                                      : ""}
+                                    {booking.city ? ` · ${booking.city}` : ""}
                                   </strong>
                                 </div>
 
@@ -506,9 +484,7 @@ function BookingsPage() {
                               </div>
 
                               <div className="booking-seats-section">
-                                <h3>
-                                  Seats ({booking.seats?.length || 0})
-                                </h3>
+                                <h3>Seats ({booking.seats?.length || 0})</h3>
 
                                 {booking.seats?.length > 0 ? (
                                   <div className="booking-seat-list">

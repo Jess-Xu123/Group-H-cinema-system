@@ -1,16 +1,16 @@
-import { useEffect, useState } from "react";
-import { 
-    addMovie, 
-    updateMovie,
-    importMovie,
-    searchMoviesByTitle
- } from "../../api/movieApi";
+import { useEffect, useRef, useState } from "react";
+import {
+  addMovie,
+  updateMovie,
+  importMovie,
+  searchMoviesByTitle,
+} from "../../api/movieApi";
 
 function MovieForm({
   onMovieAdded,
   editingMovie,
   onMovieUpdated,
-  onCancelEdit
+  onCancelEdit,
 }) {
   const initialFormData = {
     external_api_id: "",
@@ -34,10 +34,35 @@ function MovieForm({
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
+  const searchContainerRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target)
+      ) {
+        setSearchResults([]);
+      }
+    }
+
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setSearchResults([]);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   useEffect(() => {
     if (editingMovie) {
-        setFormData({
+      setFormData({
         external_api_id: editingMovie.external_api_id || "",
         title: editingMovie.title || "",
         description: editingMovie.description || "",
@@ -50,14 +75,14 @@ function MovieForm({
         banner_ad_url: editingMovie.banner_ad_url || "",
         is_upcoming: editingMovie.is_upcoming ?? false,
         is_published: editingMovie.is_published ?? false,
-        });
+      });
 
-        setError("");
-        setSuccess("");
+      setError("");
+      setSuccess("");
     }
 
     if (!editingMovie) {
-    setFormData({
+      setFormData({
         external_api_id: "",
         title: "",
         description: "",
@@ -70,7 +95,7 @@ function MovieForm({
         banner_ad_url: "",
         is_upcoming: false,
         is_published: false,
-        });
+      });
     }
   }, [editingMovie]);
 
@@ -109,7 +134,9 @@ function MovieForm({
         banner_ad_url: m.banner_ad_url || prev.banner_ad_url,
       }));
 
-      setSuccess("Movie details loaded from TMDB. Complete the form and click Add Movie to save.");
+      setSuccess(
+        "Movie details loaded from TMDB. Complete the form and click Add Movie to save.",
+      );
     } catch (err) {
       setError(` Outage / Fallback Warning: ${err.message}`);
     } finally {
@@ -156,14 +183,15 @@ function MovieForm({
         banner_ad_url: m.banner_ad_url || prev.banner_ad_url,
       }));
 
-      setSuccess("Movie details loaded from TMDB. Enter base price and click Add Movie to save.");
+      setSuccess(
+        "Movie details loaded from TMDB. Enter base price and click Add Movie to save.",
+      );
     } catch (err) {
       setError(` Outage / Fallback Warning: ${err.message}`);
     } finally {
       setIsLoading(false);
     }
   }
-
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -193,16 +221,11 @@ function MovieForm({
         external_api_id: formData.external_api_id.trim() || null,
         duration_min: Number(formData.duration_min),
         base_price:
-          formData.base_price === ""
-            ? null
-            : Number(formData.base_price),
+          formData.base_price === "" ? null : Number(formData.base_price),
       };
 
       if (editingMovie) {
-        const result = await updateMovie(
-          editingMovie.id,
-          movieData
-        );
+        const result = await updateMovie(editingMovie.id, movieData);
 
         setSuccess("Movie updated successfully.");
 
@@ -226,7 +249,6 @@ function MovieForm({
       setIsLoading(false);
     }
   }
-
 
   return (
     <form onSubmit={handleSubmit} className="movie-form">
@@ -318,15 +340,20 @@ function MovieForm({
         />
       </div>
 
-      <div className="form-group" style={{ marginBottom: "16px" }}>
+      <div className="form-group" ref={searchContainerRef}>
         <label>Search TMDB by Movie Name</label>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div className="tmdb-input-row">
           <input
             type="text"
             placeholder="e.g. Fight Club, Dune..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ maxWidth: "260px" }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleSearch();
+              }
+            }}
           />
           <button
             type="button"
@@ -338,41 +365,23 @@ function MovieForm({
         </div>
 
         {searchResults.length > 0 && (
-          <div
-            style={{
-              marginTop: "8px",
-              background: "#14141b",
-              border: "1px solid rgba(255,255,255,0.1)",
-              borderRadius: "6px",
-              maxWidth: "420px",
-              overflow: "hidden",
-            }}
-          >
+          <div className="tmdb-results-dropdown">
             {searchResults.map((m) => (
               <div
                 key={m.id}
+                className="tmdb-result-item"
                 onClick={() => handleSelectMovie(m.id)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "10px",
-                  padding: "8px 12px",
-                  cursor: "pointer",
-                  borderBottom: "1px solid rgba(255,255,255,0.05)",
-                }}
               >
                 {m.poster_url && (
                   <img
                     src={m.poster_url}
                     alt=""
-                    style={{ width: "24px", height: "36px", objectFit: "cover", borderRadius: "2px" }}
+                    className="tmdb-result-poster"
                   />
                 )}
-                <span style={{ fontWeight: "bold", color: "#fff" }}>{m.title}</span>
-                <span style={{ color: "#9ca3af", fontSize: "0.85rem" }}>({m.release_year})</span>
-                <span style={{ marginLeft: "auto", fontSize: "0.8rem", color: "var(--rio-gold, #e3b757)" }}>
-                  Select & Import →
-                </span>
+                <span className="tmdb-result-title">{m.title}</span>
+                <span className="tmdb-result-year">({m.release_year})</span>
+                <span className="tmdb-result-action">Select & Import →</span>
               </div>
             ))}
           </div>
@@ -388,11 +397,7 @@ function MovieForm({
           value={formData.external_api_id}
           onChange={handleChange}
         />
-        <button
-          type="button"
-          onClick={handleTmdbFetch}
-          disabled={isLoading}
-        >
+        <button type="button" onClick={handleTmdbFetch} disabled={isLoading}>
           {isLoading ? "Fetching..." : "Fetch from TMDB"}
         </button>
       </div>
@@ -402,7 +407,7 @@ function MovieForm({
         <input
           id="poster_url"
           name="poster_url"
-          type="url"
+          type="text"
           value={formData.poster_url}
           onChange={handleChange}
           required
@@ -426,7 +431,7 @@ function MovieForm({
         <input
           id="banner_ad_url"
           name="banner_ad_url"
-          type="url"
+          type="text"
           value={formData.banner_ad_url}
           onChange={handleChange}
           required
@@ -457,23 +462,15 @@ function MovieForm({
         </label>
       </div>
 
-    <button type="submit" disabled={isLoading}>
-    {isLoading
-        ? "Saving..."
-        : editingMovie
-        ? "Update Movie"
-        : "Add Movie"}
-    </button>
+      <button type="submit" disabled={isLoading}>
+        {isLoading ? "Saving..." : editingMovie ? "Update Movie" : "Add Movie"}
+      </button>
 
-    {editingMovie && (
-    <button
-        type="button"
-        onClick={onCancelEdit}
-        disabled={isLoading}
-    >
-        Cancel
-    </button>
-    )}
+      {editingMovie && (
+        <button type="button" onClick={onCancelEdit} disabled={isLoading}>
+          Cancel
+        </button>
+      )}
     </form>
   );
 }
