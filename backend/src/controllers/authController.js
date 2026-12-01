@@ -4,24 +4,35 @@ const pool = require("../config/db");
 
 async function register(req, res) {
   try {
-    const { full_name, email, password } = req.body;
 
-    // Check required fields
-    if (!full_name || !email || !password) {
+    const { full_name, email, password } = req.body || {};
+
+    const normalizedName =
+      typeof full_name === "string" ? full_name.trim() : "";
+    const normalizedEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
+    const rawPassword = typeof password === "string" ? password : "";
+
+    // Check required fields (after trimming spaces)
+    if (!normalizedName || !normalizedEmail || !rawPassword.trim()) {
       return res.status(400).json({
         message: "Full name, email and password are required.",
       });
     }
 
+    // Check basic email format
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: "Please provide a valid email address.",
+      });
+    }
+
     // Check password length
-    if (password.length < 8) {
+    if (rawPassword.length < 8) {
       return res.status(400).json({
         message: "Password must be at least 8 characters long.",
       });
     }
-
-    // Normalize email
-    const normalizedEmail = email.trim().toLowerCase();
 
     // Check whether email already exists
     const existingUser = await pool.query(
@@ -36,14 +47,14 @@ async function register(req, res) {
     }
 
     // Hash password
-    const passwordHash = await bcrypt.hash(password, 12);
+    const passwordHash = await bcrypt.hash(rawPassword, 12);
 
     // Create user (role is always customer for public registration)
     const result = await pool.query(
       `INSERT INTO users (full_name, email, password_hash, role)
        VALUES ($1, $2, $3, 'customer')
        RETURNING id, full_name, email, role, created_at`,
-      [full_name.trim(), normalizedEmail, passwordHash]
+      [normalizedName, normalizedEmail, passwordHash]
     );
 
     return res.status(201).json({
