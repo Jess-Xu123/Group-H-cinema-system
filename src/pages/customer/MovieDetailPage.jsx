@@ -134,10 +134,20 @@ export default function MovieDetailPage() {
         ].sort();
 
         //Select the first date with available screenings by default.
-        const defaultDate =
-          availableDates.find((d) => d >= todayDateKey()) ||
-          availableDates[0] ||
-          todayDateKey();
+        const requestedShowtimeId = searchParams.get("showtimeId");
+        const matchedShowtime = requestedShowtimeId
+          ? filmShowtimes.find(
+              (s) => String(s.showtime_id) === String(requestedShowtimeId),
+            )
+          : null;
+
+        // Use the clicked showtime's date if present, otherwise first upcoming date.
+        const defaultDate = matchedShowtime
+          ? getLocalDateKey(matchedShowtime.start_time)
+          : availableDates.find((d) => d >= todayDateKey()) ||
+            availableDates[0] ||
+            todayDateKey();
+
         setSelectedDate(defaultDate);
       })
       .catch((requestError) => {
@@ -148,7 +158,7 @@ export default function MovieDetailPage() {
       });
 
     return () => controller.abort();
-  }, [id, loadKey, selectedCity]);
+  }, [id, loadKey, searchParams, selectedCity]);
 
   const movie = movies.find((item) => String(item.id) === id);
 
