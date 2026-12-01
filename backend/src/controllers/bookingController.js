@@ -1011,6 +1011,239 @@ async function confirmOfflinePayment(req, res) {
   }
 }
 
+// POST /api/bookings/staff-offline-purchase
+async function createStaffOfflineBooking(req, res) {
+  const showtimeId = validId(req.body?.showtime_id);
+  const { seats, customer_email } = req.body || {};
+
+  if (!showtimeId) {
+    return res
+      .status(400)
+      .json({ message: "A valid showtime_id is required." });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const showtimeResult = await client.query(
+      `
+      SELECT
+        s.id,
+        s.start_time,
+        s.is_private_company,
+        m.base_price,
+        m.title AS movie_title,
+        h.name AS hall_name,
+        h.city,
+        h.total_rows,
+        h.seats_per_row
+      FROM showtimes s
+      JOIN movies m ON m.id = s.movie_id
+      JOIN halls h ON h.id = s.hall_id
+      WHERE s.id = $1
+        AND m.is_published = TRUE
+      FOR UPDATE OF s
+      `,
+      [showtimeId],
+    );
+
+    const showtime = showtimeResult.rows[0];
+    if (!showtime) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ message: "Showtime not found." });
+    }
+
+    if (showtime.is_private_company) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({
+        message: "Individual tickets cannot be sold for a private company screening.",
+      });
+    }
+
+    if (new Date(showtime.start_time) <= new Date()) {
+      await client.query("ROLLBACK");
+      return res
+        .status(400)
+        .json({ message: "This showtime has already started." });
+    }
+
+    if (showtime.base_price === null || showtime.base_price === undefined) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        message: "This movie does not have a configured ticket price.",
+      });
+    }
+
+    await expireShowtimeBookings(client, showtimeId);
+
+    let normalizedSeats;
+    try {
+      normalizedSeats = normalizeSeats(seats, {
+        total_rows: showtime.total_rows,
+        seats_per_row: showtime.seats_per_row,
+      });
+    } catch (validationError) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    // no loyalty_10th directly
+    if (normalizedSeats.some((seat) => seat.ticket_type === "loyalty_10th")) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({
+        message: "Loyalty rewards cannot be applied in staff counter mode.",
+      });
+    }
+
+    const cleanEmail = String(customer_email || "")
+      .trim()
+      .toLowerCase();
+
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      await client.query("ROLLBACK");
+      return res
+        .status(400)
+        .json({ message: "Please provide a valid customer email or leave it blank." });
+    }
+
+    let customerUserId = null;
+    let finalEmail = cleanEmail || "walkin@riocinema.local";
+
+    if (cleanEmail) {
+      const userResult = await client.query(
+        `
+        SELECT id, email
+        FROM users
+        WHERE LOWER(email) = $1
+        FOR UPDATE
+        `,
+        [cleanEmail],
+      );
+
+      if (userResult.rows.length > 0) {
+        customerUserId = userResult.rows[0].id;
+        finalEmail = userResult.rows[0].email;
+      }
+    }
+
+    const basePriceCents = Math.round(Number(showtime.base_price) * 100);
+    const discountSettings = await getTicketDiscountSettings(client);
+
+    const seatsWithPrices = normalizedSeats.map((seat) => {
+      let discountPercent = 0;
+
+      if (seat.ticket_type === "child_under_12") {
+        discountPercent = discountSettings.child_ticket_discount_percent;
+      }
+
+      const priceCents = Math.round(
+        (basePriceCents * (100 - discountPercent)) / 100,
+      );
+
+      return {
+        ...seat,
+        seatPrice: (priceCents / 100).toFixed(2),
+        priceCents,
+      };
+    });
+
+    const totalAmountCents = seatsWithPrices.reduce(
+      (total, seat) => total + seat.priceCents,
+      0,
+    );
+    const totalAmount = (totalAmountCents / 100).toFixed(2);
+
+    const bookingResult = await client.query(
+      `
+      INSERT INTO bookings (
+        user_id, showtime_id, customer_email, total_amount,
+        status, expires_at
+      )
+      VALUES ($1, $2, $3, $4, 'paid', NULL)
+      RETURNING id, user_id, showtime_id, customer_email,
+                total_amount, status, created_at
+      `,
+      [customerUserId, showtimeId, finalEmail, totalAmount],
+    );
+
+    const booking = bookingResult.rows[0];
+
+    for (const seat of seatsWithPrices) {
+      await client.query(
+        `
+        INSERT INTO booked_seats (
+          booking_id, showtime_id, row_number, seat_number,
+          ticket_type, seat_price
+        )
+        VALUES ($1, $2, $3, $4, $5, $6)
+        `,
+        [
+          booking.id,
+          showtimeId,
+          seat.row_number,
+          seat.seat_number,
+          seat.ticket_type,
+          seat.seatPrice,
+        ],
+      );
+    }
+
+    if (customerUserId) {
+      await client.query(
+        `
+        UPDATE users
+        SET paid_tickets_count = COALESCE(paid_tickets_count, 0) + $1
+        WHERE id = $2
+        `,
+        [seatsWithPrices.length, customerUserId],
+      );
+    }
+
+    await client.query("COMMIT");
+
+    return res.status(201).json({
+      message: "Offline tickets issued successfully.",
+      booking: {
+        booking_id: booking.id,
+        movie_title: showtime.movie_title,
+        city: showtime.city,
+        hall_name: showtime.hall_name,
+        start_time: showtime.start_time,
+        total_amount: booking.total_amount,
+        seats: seatsWithPrices.map((s) => ({
+          row_number: s.row_number,
+          seat_number: s.seat_number,
+          ticket_type: s.ticket_type,
+          seat_price: s.seatPrice,
+        })),
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "One or more selected seats are already held or booked.",
+      });
+    }
+
+    if (error.code === "23514") {
+      return res.status(400).json({
+        message: "Invalid seat selection.",
+      });
+    }
+
+    console.error("Create staff offline booking error:", error);
+    return res
+      .status(500)
+      .json({ message: "Failed to complete offline ticket purchase." });
+  } finally {
+    client.release();
+  }
+}
+
 // Call this ONLY after the Stripe webhook signature has been verified.
 // If an existing transaction client is supplied, reuse that transaction.
 // Otherwise, create a separate transaction.
@@ -1255,6 +1488,7 @@ module.exports = {
   releaseBookingHold,
   cancelReservation,
   confirmOfflinePayment,
+  createStaffOfflineBooking,
   markBookingPaidFromVerifiedStripe,
   getAdminWaitlist,
   notifyWaitlistEntry,
