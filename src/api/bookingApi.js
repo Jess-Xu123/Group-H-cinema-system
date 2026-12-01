@@ -237,3 +237,21 @@ export async function confirmOfflinePayment(bookingId) {
 
   return result;
 }
+
+export async function createStaffOfflineBooking(payload) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/bookings/staff-offline-purchase`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(payload),
+    }
+  );
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to issue offline tickets.");
+  }
+  return data;
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import "../../css/BookingSuccessPage.css";
 
 const API_BASE_URL =
@@ -36,14 +36,24 @@ function formatPrice(amount) {
 }
 
 function BookingSuccessPage() {
+  const location = useLocation();
+  const offlineBooking = location.state?.offlineBooking || null;
+  const isStaffPos = Boolean(location.state?.isStaffPos);
+
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session_id");
 
-  const [paymentStatus, setPaymentStatus] = useState("checking");
-  const [booking, setBooking] = useState(null);
+  const [paymentStatus, setPaymentStatus] = useState(
+    offlineBooking ? "paid" : "checking"
+  );
+  const [booking, setBooking] = useState(offlineBooking);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (offlineBooking) {
+      return;
+    }
+
     if (!sessionId) {
       setPaymentStatus("error");
       setError("Payment session information is missing.");
@@ -226,9 +236,20 @@ function BookingSuccessPage() {
               </div>
             )}
 
+          {isStaffPos ? (
+            <div className="admin-success-container">
+              <Link to="/admin/bookings" className="success-home-button">
+                View in Admin Bookings
+              </Link>
+              <Link to="/admin/showtimes" className="success-home-button">
+                Back to Showtimes
+              </Link>
+            </div>
+          ) : (
             <Link to="/" className="success-home-button">
               Back to Home
             </Link>
+          )}
           </section>
         )}
 
