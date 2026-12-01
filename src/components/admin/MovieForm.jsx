@@ -407,7 +407,7 @@ function MovieForm({
         <input
           id="poster_url"
           name="poster_url"
-          type="url"
+          type="text"
           value={formData.poster_url}
           onChange={handleChange}
           required
@@ -431,7 +431,7 @@ function MovieForm({
         <input
           id="banner_ad_url"
           name="banner_ad_url"
-          type="url"
+          type="text"
           value={formData.banner_ad_url}
           onChange={handleChange}
           required

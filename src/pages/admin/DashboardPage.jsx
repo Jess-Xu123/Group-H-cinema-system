@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Euro, TicketCheck, Armchair, Clock } from "lucide-react";
+import { Calendar, ArrowRight } from "lucide-react";
 import {
   getDashboardAlerts,
   getTodayProgramme,
@@ -316,7 +317,7 @@ function DashboardPage() {
             onClick={() => (window.location.href = "/admin/showtimes")}
           >
             Manage showtimes
-            <i className="bi bi-arrow-right"></i>
+            <ArrowRight size={15} />
           </button>
         </div>
       </section>
@@ -403,7 +404,7 @@ function DashboardPage() {
           {alertsError && <p className="dashboard-error">{alertsError}</p>}
           <div className="dashboard-alert-item">
             <div className="dashboard-alert-icon">
-              <i className="bi bi-clock-history"></i>
+              <Clock size={18} />
             </div>
 
             <div className="dashboard-alert-info">
@@ -418,7 +419,7 @@ function DashboardPage() {
 
           <div className="dashboard-alert-item">
             <div className="dashboard-alert-icon">
-              <i className="bi bi-calendar-event"></i>
+              <Calendar size={18} />
             </div>
 
             <div className="dashboard-alert-info">

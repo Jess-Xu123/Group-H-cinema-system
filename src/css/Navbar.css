@@ -134,6 +134,7 @@
   margin-right: 10px;
   gap: 18px;
   font-size: 13px;
+  font-weight: 500;
   text-decoration: none;
   color: #f5f2ec;
   cursor: pointer;
@@ -155,7 +156,7 @@
   color: #e3b757;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
 }
