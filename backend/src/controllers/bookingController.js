@@ -1383,7 +1383,8 @@ async function assignWaitlistSeat(req, res) {
        FROM showtimes s
        JOIN movies m ON s.movie_id = m.id
        JOIN halls h ON s.hall_id = h.id
-       WHERE s.id = $1;`,
+       WHERE s.id = $1
+       FOR UPDATE OF s;`,
       [entry.showtime_id],
     );
     if (infoRes.rows.length === 0) {
@@ -1391,6 +1392,25 @@ async function assignWaitlistSeat(req, res) {
       return res.status(404).json({ error: "Showtime not found." });
     }
     const info = infoRes.rows[0];
+
+    const startTimeMs = new Date(info.start_time).getTime();
+    if (startTimeMs <= Date.now()) {
+      await client.query("ROLLBACK");
+      return res
+        .status(400)
+        .json({ error: "This showtime has already started." });
+    }
+
+    if (
+      info.base_price === null ||
+      info.base_price === undefined ||
+      !Number.isFinite(Number(info.base_price))
+    ) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error: "This movie does not have a configured ticket price.",
+      });
+    }
 
     await expireShowtimeBookings(client, entry.showtime_id);
 
@@ -1419,22 +1439,35 @@ async function assignWaitlistSeat(req, res) {
       return res.status(400).json({ error: "No open seats available." });
     }
 
-    const price = Number(
-      (Number(info.base_price) * (info.is_premiere ? 1.15 : 1)).toFixed(2),
-    );
+    const basePriceCents = Math.round(Number(info.base_price) * 100);
+    const priceCents = info.is_premiere
+      ? Math.round(basePriceCents * 1.15)
+      : basePriceCents;
+    const price = (priceCents / 100).toFixed(2);
+
     const userRes = await client.query(
       `SELECT id FROM users WHERE LOWER(email) = LOWER($1);`,
       [entry.customer_email],
     );
     const userId = userRes.rows[0]?.id || null;
-    const status = userId ? "reserved_unpaid" : "checkout_locked";
-    const expiresAt = userId
-      ? new Date(new Date(info.start_time).getTime() - 2 * 60 * 60 * 1000)
-      : new Date(Date.now() + 15 * 60 * 1000);
+
+    const reservationDeadlineMs = startTimeMs - 2 * 60 * 60 * 1000;
+    const canReserveUnpaid =
+      Boolean(userId) && reservationDeadlineMs > Date.now();
+    const status = canReserveUnpaid ? "reserved_unpaid" : "checkout_locked";
+    const expiresAt = canReserveUnpaid
+      ? new Date(reservationDeadlineMs)
+      : new Date(Math.min(Date.now() + 15 * 60 * 1000, startTimeMs));
+
+    const guestToken = userId ? null : crypto.randomBytes(32).toString("hex");
+    const guestTokenHash = guestToken ? hashGuestToken(guestToken) : null;
 
     const bookRes = await client.query(
-      `INSERT INTO bookings (user_id, showtime_id, customer_email, total_amount, status, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO bookings (
+         user_id, showtime_id, customer_email, total_amount,
+         status, expires_at, guest_token_hash
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING id;`,
       [
         userId,
@@ -1443,11 +1476,14 @@ async function assignWaitlistSeat(req, res) {
         price,
         status,
         expiresAt,
+        guestTokenHash,
       ],
     );
 
     await client.query(
-      `INSERT INTO booked_seats (booking_id, showtime_id, row_number, seat_number, ticket_type, seat_price)
+      `INSERT INTO booked_seats (
+         booking_id, showtime_id, row_number, seat_number, ticket_type, seat_price
+       )
        VALUES ($1, $2, $3, $4, 'normal', $5);`,
       [
         bookRes.rows[0].id,
@@ -1466,10 +1502,18 @@ async function assignWaitlistSeat(req, res) {
     return res.status(201).json({
       message: "Seat assigned.",
       booking_id: bookRes.rows[0].id,
+      status,
+      expires_at: expiresAt,
       seat: openSeat,
+      ...(guestToken ? { guest_checkout_token: guestToken } : {}),
     });
   } catch (err) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => {});
+    if (err.code === "23505") {
+      return res.status(409).json({
+        error: "That seat was just taken. Please try assigning again.",
+      });
+    }
     console.error("Assign waitlist seat error:", err);
     return res
       .status(500)
