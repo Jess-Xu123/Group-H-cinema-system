@@ -577,7 +577,7 @@ async function releaseBookingHold(req, res) {
       [bookingId],
     );
 
-    await notifyWaitlistForShowtime(client, booking.showtime_id);
+    await waitlistController.notifyWaitlistForShowtime(client, booking.showtime_id);
 
     await client.query("COMMIT");
     return res.status(200).json({
