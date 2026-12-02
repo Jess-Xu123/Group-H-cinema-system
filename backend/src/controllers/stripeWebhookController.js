@@ -2,6 +2,7 @@ const pool = require("../config/db");
 
 const {
   markBookingPaidFromVerifiedStripe,
+  triggerBookingConfirmationEmail,
 } = require("./bookingController");
 
 function positiveId(value) {
@@ -69,6 +70,7 @@ async function handleStripeWebhook(req, res) {
   ].includes(event.type);
 
   let client;
+  let paymentResult = null;
 
   try {
 
@@ -221,7 +223,7 @@ async function handleStripeWebhook(req, res) {
       }
 
       // This function uses its own transaction and locks the Booking.
-      const paymentResult = await markBookingPaidFromVerifiedStripe(
+      paymentResult = await markBookingPaidFromVerifiedStripe(
         bookingId,
         paymentIntentId,
         client
@@ -316,6 +318,10 @@ async function handleStripeWebhook(req, res) {
     );
 
     await client.query("COMMIT");
+
+    if (paymentResult?.ok && !paymentResult.alreadyPaid) {
+      triggerBookingConfirmationEmail(bookingId);
+    }
 
     return res.status(200).json({
       received: true,
