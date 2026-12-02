@@ -5,7 +5,22 @@ let transporterPromise = null;
 // create Ethereal mockmail transporter（no need for real mail）
 async function getTransporter() {
   if (!transporterPromise) {
-    transporterPromise = nodemailer.createTestAccount().then((testAccount) => {
+    transporterPromise = (async () => {
+      // env account
+      if (process.env.ETHEREAL_USER && process.env.ETHEREAL_PASS) {
+        return nodemailer.createTransport({
+          host: "smtp.ethereal.email",
+          port: 587,
+          secure: false,
+          auth: {
+            user: process.env.ETHEREAL_USER,
+            pass: process.env.ETHEREAL_PASS,
+          },
+        });
+      }
+
+      // temp test account
+      const testAccount = await nodemailer.createTestAccount();
       console.log("Mock Email Account ready:", testAccount.user);
       return nodemailer.createTransport({
         host: "smtp.ethereal.email",
@@ -16,7 +31,7 @@ async function getTransporter() {
           pass: testAccount.pass,
         },
       });
-    });
+    })();
   }
   return transporterPromise;
 }
