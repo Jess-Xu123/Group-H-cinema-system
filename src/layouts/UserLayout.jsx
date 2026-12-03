@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Navbar from "../components/Navbar";
@@ -8,7 +7,6 @@ import "../css/user/UserLayout.css";
 
 export default function UserLayout() {
   const { user, isLoading } = useAuth();
-  const [currentLocation, setCurrentLocation] = useState("Oulu");
 
   if (isLoading) {
     return <div className="user-loading">Loading your account...</div>;
@@ -20,10 +18,7 @@ export default function UserLayout() {
 
   return (
     <div className="user-layout">
-      <Navbar
-        currentLocation={currentLocation}
-        onLocationChange={setCurrentLocation}
-      />
+      <Navbar />
 
       <div className="user-layout-body">
         <UserSidebar />

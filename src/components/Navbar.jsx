@@ -1,13 +1,15 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useCinemaLocation } from "../context/CinemaLocationContext";
 import { logoutUser } from "../api/authApi";
 import "../css/Navbar.css";
 import { Button } from "./Buttons";
 import { ChevronDownIcon, MapPinIcon } from "./Icons";
 
-export default function Navbar({ currentLocation, onLocationChange }) {
+export default function Navbar() {
   const { pathname } = useLocation();
   const { user, setUser, isLoading } = useAuth();
+  const { currentLocation, setCurrentLocation } = useCinemaLocation();
 
   const userDestination =
   user?.role === "admin" || user?.role === "staff"
@@ -76,7 +78,7 @@ export default function Navbar({ currentLocation, onLocationChange }) {
               className="location-picker-select"
               aria-label="Cinema location"
               value={currentLocation}
-              onChange={(event) => onLocationChange(event.target.value)}
+              onChange={(event) => setCurrentLocation(event.target.value)}
             >
               <option value="Oulu">Oulu</option>
               <option value="Tampere">Tampere</option>

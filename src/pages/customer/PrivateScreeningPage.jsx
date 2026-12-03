@@ -1,4 +1,3 @@
-import { useState } from "react";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import PrivateScreeningForm from "../../components/PrivateScreenForm";
@@ -47,14 +46,9 @@ const screeningFaqs = [
 ];
 
 export default function PrivateScreeningPage() {
-  const [currentLocation, setCurrentLocation] = useState("Oulu");
-
   return (
     <div className="cinema-page">
-      <Navbar
-        currentLocation={currentLocation}
-        onLocationChange={setCurrentLocation}
-      />
+      <Navbar />
 
       <main className="private-screening-page">
         <section className="private-screening-hero">

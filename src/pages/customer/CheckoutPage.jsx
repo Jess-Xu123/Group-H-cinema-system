@@ -52,7 +52,6 @@ export default function CheckoutPage() {
     ? location.state
     : savedDraft || {};
   const screening = checkout.screening;
-  const [city, setCity] = useState(screening?.city || "Oulu");
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(
@@ -522,7 +521,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="cinema-page">
-      <Navbar currentLocation={city} onLocationChange={setCity} />
+      <Navbar />
       <main className="checkout-page rio-container">
         <div className="booking-flow-topbar">
           {screening ? (

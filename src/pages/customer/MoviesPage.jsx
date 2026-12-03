@@ -3,10 +3,12 @@ import { Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
 import { getMovies, getShowtimes } from "../../api/cinemaApi";
+import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import "../../css/MoviesPage.css";
 
 export default function MoviesPage() {
-  const [selectedCity, setSelectedCity] = useState("Oulu");
+  const { currentLocation: selectedCity, setCurrentLocation: setSelectedCity } =
+    useCinemaLocation();
   const [movies, setMovies] = useState([]);
   const [showtimes, setShowtimes] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -73,10 +75,7 @@ export default function MoviesPage() {
 
   return (
     <div className="cinema-page">
-      <Navbar
-        currentLocation={selectedCity}
-        onLocationChange={setSelectedCity}
-      />
+      <Navbar />
 
       <main className="movies-page rio-container">
         <header className="movies-header">
