@@ -727,7 +727,7 @@ export default function CheckoutPage() {
                     className={`movie-select-seats ${
                       paymentMethod === "card" ? "is-payment-active" : ""
                     }`}
-                    type={paymentMethod === "card" ? "submit" : "button"}
+                    type="submit"
                     disabled={
                       loading ||
                       paymentSucceeded ||
@@ -735,17 +735,7 @@ export default function CheckoutPage() {
                       !ticketDiscounts ||
                       Boolean(discountsError)
                     }
-                    onClick={
-                      paymentMethod === "reserve"
-                        ? () => {
-                            if (isLoggedIn) {
-                              createReservationDirectly();
-                            } else {
-                              continueToLogin();
-                            }
-                          }
-                        : undefined
-                    }
+
                   >
                     {paymentMethod === "card"
                       ? paymentSucceeded
