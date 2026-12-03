@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useCinemaLocation } from "../context/CinemaLocationContext";
 import { logoutUser } from "../api/authApi";
@@ -11,10 +12,35 @@ export default function Navbar() {
   const { user, setUser, isLoading } = useAuth();
   const { currentLocation, setCurrentLocation } = useCinemaLocation();
 
+  const [isLocationOpen, setIsLocationOpen] = useState(false);
+  const locationRef = useRef(null);
+
   const userDestination =
-  user?.role === "admin" || user?.role === "staff"
-    ? "/admin"
-    : "/account/profile";
+    user?.role === "admin" || user?.role === "staff"
+      ? "/admin"
+      : "/account/profile";
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (locationRef.current && !locationRef.current.contains(event.target)) {
+        setIsLocationOpen(false);
+      }
+    }
+
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        setIsLocationOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   async function handleLogout() {
     try {
@@ -45,12 +71,12 @@ export default function Navbar() {
             Home
           </Link>
           <Link
-              to="/movies"
-              className={pathname === "/movies" ? "active" : ""}
-              aria-current={pathname === "/movies" ? "page" : undefined}
-            >
-              Movies
-            </Link>
+            to="/movies"
+            className={pathname === "/movies" ? "active" : ""}
+            aria-current={pathname === "/movies" ? "page" : undefined}
+          >
+            Movies
+          </Link>
           <Link
             to="/showtimes"
             className={pathname === "/showtimes" ? "active" : ""}
@@ -70,20 +96,50 @@ export default function Navbar() {
         </div>
 
         <div className="rio-nav-actions">
-          <div className="location-picker">
-            <MapPinIcon />
-            <span>{currentLocation}</span>
-            <ChevronDownIcon />
-            <select
-              className="location-picker-select"
+          <div className="location-picker" ref={locationRef}>
+            <button
+              type="button"
+              className="location-picker-trigger"
               aria-label="Cinema location"
               value={currentLocation}
               onChange={(event) => setCurrentLocation(event.target.value)}
             >
-              <option value="Oulu">Oulu</option>
-              <option value="Tampere">Tampere</option>
-            </select>
+              <MapPinIcon />
+              <span>{currentLocation}</span>
+              <span
+                className={`location-chevron ${isLocationOpen ? "rotate" : ""}`}
+              >
+                <ChevronDownIcon />
+              </span>
+            </button>
+
+            {isLocationOpen && (
+              <div className="location-dropdown-menu" role="listbox">
+                {CITIES.map((city) => {
+                  const isActive = currentLocation === city;
+                  return (
+                    <button
+                      key={city}
+                      type="button"
+                      role="option"
+                      aria-selected={isActive}
+                      className={`location-dropdown-item ${
+                        isActive ? "active" : ""
+                      }`}
+                      onClick={() => {
+                        onLocationChange(city);
+                        setIsLocationOpen(false);
+                      }}
+                    >
+                      <span>{city}</span>
+                      {isActive && <span className="location-dot" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
+
           {!isLoading && (
             <>
               <span className="location-divider" aria-hidden="true" />
@@ -101,11 +157,7 @@ export default function Navbar() {
                   <Link to={userDestination} className="navbar-user">
                     Hi, {user.full_name}
                   </Link>
-                  <Button
-                    variant="login"
-                    icon={false}
-                    onClick={handleLogout}
-                  >
+                  <Button variant="login" icon={false} onClick={handleLogout}>
                     Logout
                   </Button>
                 </>
