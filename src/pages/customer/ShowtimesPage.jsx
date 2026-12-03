@@ -1,8 +1,9 @@
 import { useEffect, useState, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
 import { getShowtimes } from "../../api/cinemaApi";
+import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import "../../css/Showtimes.css";
 
 function getLocalDateKey(value) {
@@ -58,9 +59,9 @@ function formatTime(value) {
 }
 
 export default function ShowtimesPage() {
-  const { state } = useLocation();
   const dateInputRef = useRef(null);
-  const [selectedCity, setSelectedCity] = useState(state?.city || "Oulu");
+  const { currentLocation: selectedCity, setCurrentLocation: setSelectedCity } =
+    useCinemaLocation();
   const [selectedDate, setSelectedDate] = useState(todayDateKey);
   const [showtimes, setShowtimes] = useState([]);
   const [loadedCity, setLoadedCity] = useState(null);
@@ -116,10 +117,7 @@ export default function ShowtimesPage() {
 
   return (
     <div className="cinema-page">
-      <Navbar
-        currentLocation={selectedCity}
-        onLocationChange={setSelectedCity}
-      />
+      <Navbar />
 
       <main className="showtimes-page rio-container">
         <header className="showtimes-header">

@@ -6,6 +6,7 @@ import HeroBanner from "../../components/HeroBanner";
 import MovieCard from "../../components/MovieCard";
 import SpecialEvent from "../../components/SpecialEvent";
 import Footer from "../../components/Footer";
+import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import "../../css/Homepage.css";
 
 function mapMovie(movie) {
@@ -29,7 +30,7 @@ function formatTime(value) {
 }
 
 export default function HomePage() {
-  const [currentLocation, setCurrentLocation] = useState("Oulu");
+  const { currentLocation } = useCinemaLocation();
   const [nowShowing, setNowShowing] = useState([]);
   const [showtimes, setShowtimes] = useState([]);
   const [loadedShowtimesCity, setLoadedShowtimesCity] = useState(null);
@@ -110,10 +111,7 @@ export default function HomePage() {
 
   return (
     <div className="homepage-wrapper">
-      <Navbar
-        currentLocation={currentLocation}
-        onLocationChange={setCurrentLocation}
-      />
+      <Navbar />
 
       <HeroBanner
         currentLocation={currentLocation}

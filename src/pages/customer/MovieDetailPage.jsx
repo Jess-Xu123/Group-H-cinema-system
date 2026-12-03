@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
+import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import { getMovies, getShowtimes } from "../../api/cinemaApi";
 import "../../css/MovieDetail.css";
 import "../../css/Showtimes.css";
@@ -94,10 +95,9 @@ export default function MovieDetailPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const dateInputRef = useRef(null);
+  const { currentLocation: selectedCity, setCurrentLocation: setSelectedCity } =
+    useCinemaLocation();
 
-  const [selectedCity, setSelectedCity] = useState(
-    searchParams.get("city") || "Oulu",
-  );
   const [movies, setMovies] = useState([]);
   const [showtimes, setShowtimes] = useState([]);
   const [selectedDate, setSelectedDate] = useState(todayDateKey);
@@ -106,6 +106,13 @@ export default function MovieDetailPage() {
   );
   const [loadedKey, setLoadedKey] = useState(null);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const cityFromUrl = searchParams.get("city");
+    if (cityFromUrl === "Oulu" || cityFromUrl === "Tampere") {
+      setSelectedCity(cityFromUrl);
+    }
+  }, [searchParams, setSelectedCity]);
 
   const loadKey = `${id}:${selectedCity}`;
   const isLoading = loadedKey !== loadKey;
@@ -195,10 +202,7 @@ export default function MovieDetailPage() {
 
   return (
     <div className="cinema-page">
-      <Navbar
-        currentLocation={selectedCity}
-        onLocationChange={setSelectedCity}
-      />
+      <Navbar />
 
       <main className="movie-detail-page rio-container">
         {isLoading && (

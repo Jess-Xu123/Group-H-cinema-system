@@ -1,16 +1,16 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useCinemaLocation } from "../context/CinemaLocationContext";
 import { logoutUser } from "../api/authApi";
 import "../css/Navbar.css";
 import { Button } from "./Buttons";
 import { ChevronDownIcon, MapPinIcon } from "./Icons";
 
-const CITIES = ["Oulu", "Tampere"];
-
-export default function Navbar({ currentLocation, onLocationChange }) {
+export default function Navbar() {
   const { pathname } = useLocation();
   const { user, setUser, isLoading } = useAuth();
+  const { currentLocation, setCurrentLocation } = useCinemaLocation();
 
   const [isLocationOpen, setIsLocationOpen] = useState(false);
   const locationRef = useRef(null);
@@ -101,9 +101,8 @@ export default function Navbar({ currentLocation, onLocationChange }) {
               type="button"
               className="location-picker-trigger"
               aria-label="Cinema location"
-              aria-haspopup="listbox"
-              aria-expanded={isLocationOpen}
-              onClick={() => setIsLocationOpen((prev) => !prev)}
+              value={currentLocation}
+              onChange={(event) => setCurrentLocation(event.target.value)}
             >
               <MapPinIcon />
               <span>{currentLocation}</span>

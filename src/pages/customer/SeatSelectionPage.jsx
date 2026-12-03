@@ -5,6 +5,7 @@ import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
 import { getShowtimeSeats, joinShowtimeWaitlist } from "../../api/cinemaApi";
 import { useAuth } from "../../context/AuthContext";
+import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import { createStaffOfflineBooking } from "../../api/bookingApi";
 import "../../css/Showtimes.css";
 import "../../css/BookingPanels.css";
@@ -74,7 +75,7 @@ export default function SeatSelectionPage() {
   const { showtimeId } = useParams();
   const navigate = useNavigate();
   const { state: navigationState } = useLocation();
-  const [currentLocation, setCurrentLocation] = useState("Oulu");
+  const { setCurrentLocation } = useCinemaLocation();
   const [screening, setScreening] = useState(null);
   const [bookedSeats, setBookedSeats] = useState([]);
   const [selectedSeats, setSelectedSeats] = useState([]);
@@ -294,10 +295,7 @@ export default function SeatSelectionPage() {
 
   return (
     <div className="cinema-page">
-      <Navbar
-        currentLocation={currentLocation}
-        onLocationChange={setCurrentLocation}
-      />
+      <Navbar />
       <main className="seat-selection-page rio-container">
         <div className="booking-flow-topbar">
           <Link className="booking-back-link" to="/showtimes">
