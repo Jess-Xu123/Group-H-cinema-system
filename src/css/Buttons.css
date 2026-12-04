@@ -67,6 +67,12 @@
   border: 1px solid #e3b757;
   border-radius: 4px;
   background: #e3b757;
+  color: var(--rio-bg-dark, #0b0b11);
+  font-family: "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .rio-button--hero:hover {
