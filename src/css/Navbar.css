@@ -130,7 +130,12 @@
   transition: transform 0.2s ease;
 }
 
-.location-picker-trigger svg.rotate {
+.location-chevron {
+  display: inline-flex;
+  transition: transform 0.2s ease;
+}
+
+.location-chevron.rotate {
   transform: rotate(180deg);
 }
 
@@ -281,5 +286,15 @@
 
   .rio-nav-actions {
     gap: 10px;
+  }
+
+  .location-dropdown-menu {
+    right: auto;
+    left: 0;
+    min-width: 160px;
+  }
+
+  .location-dropdown-item {
+    min-height: 44px;
   }
 }

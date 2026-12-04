@@ -7,6 +7,8 @@ import "../css/Navbar.css";
 import { Button } from "./Buttons";
 import { ChevronDownIcon, MapPinIcon } from "./Icons";
 
+const CITIES = ["Oulu", "Tampere"];
+
 export default function Navbar() {
   const { pathname } = useLocation();
   const { user, setUser, isLoading } = useAuth();
@@ -33,11 +35,11 @@ export default function Navbar() {
       }
     }
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("pointerdown", handleClickOutside);
     document.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("pointerdown", handleClickOutside);
       document.removeEventListener("keydown", handleEscape);
     };
   }, []);
@@ -101,8 +103,10 @@ export default function Navbar() {
               type="button"
               className="location-picker-trigger"
               aria-label="Cinema location"
-              value={currentLocation}
-              onChange={(event) => setCurrentLocation(event.target.value)}
+              aria-haspopup="listbox"
+              aria-expanded={isLocationOpen}
+              aria-controls="cinema-location-options"
+              onClick={() => setIsLocationOpen((open) => !open)}
             >
               <MapPinIcon />
               <span>{currentLocation}</span>
@@ -114,7 +118,12 @@ export default function Navbar() {
             </button>
 
             {isLocationOpen && (
-              <div className="location-dropdown-menu" role="listbox">
+              <div
+                id="cinema-location-options"
+                className="location-dropdown-menu"
+                role="listbox"
+                aria-label="Choose cinema location"
+              >
                 {CITIES.map((city) => {
                   const isActive = currentLocation === city;
                   return (
@@ -127,7 +136,7 @@ export default function Navbar() {
                         isActive ? "active" : ""
                       }`}
                       onClick={() => {
-                        onLocationChange(city);
+                        setCurrentLocation(city);
                         setIsLocationOpen(false);
                       }}
                     >
