@@ -103,7 +103,9 @@ export default function HomePage() {
     .map((movie) => ({
       movie,
       screening: cityShowtimes.find(
-        (item) => Number(item.movie_id) === Number(movie.id),
+        (item) =>
+          Number(item.movie_id) === Number(movie.id) &&
+          new Date(item.start_time) > new Date(),
       ),
     }))
     .filter(({ screening }) => screening);
@@ -146,11 +148,7 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              {showtimesError && (
-                <p className="homepage-showtimes-notice" role="status">
-                  {showtimesError}
-                </p>
-              )}
+
               {showtimesLoading ? (
                 <div className="loading-state" role="status">
                   <p>Loading screenings for {currentLocation}...</p>
