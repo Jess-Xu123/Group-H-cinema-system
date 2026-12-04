@@ -63,6 +63,7 @@
 
 .movies-city-options {
   display: flex;
+  width: 100%;
   padding: 3px;
   border: 1px solid var(--rio-border-subtle);
   border-radius: 4px;
@@ -70,6 +71,7 @@
 }
 
 .movies-city-button {
+  flex: 1;
   min-width: 88px;
   min-height: 38px;
   padding: 0 12px;
@@ -164,6 +166,17 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 5px;
   background: var(--rio-surface-dark, #171717);
+}
+
+.movies-card-poster-link {
+  display: block;
+  text-decoration: none;
+}
+
+.movies-card-poster-link:focus-visible {
+  outline: 2px solid var(--rio-gold);
+  outline-offset: 4px;
+  border-radius: 5px;
 }
 
 .movies-card-poster {
@@ -283,11 +296,13 @@
   color: var(--rio-gold-hover, #f1c40f);
 }
 
-.movies-card-link span {
+.movies-card-link-icon {
+  display: inline-flex;
+  align-items: center;
   transition: transform 0.2s ease;
 }
 
-.movies-card-link:hover span {
+.movies-card-link:hover .movies-card-link-icon {
   transform: translate(2px, -2px);
 }
 
@@ -328,7 +343,7 @@
   }
 
   .movies-cinema-selector {
-    width: min(100%, 260px);
+    width: min(100%, 340px);
   }
 
   .movies-page-title {
@@ -379,6 +394,10 @@
 
   .movies-grid {
     gap: 26px 13px;
+  }
+
+  .movies-city-options {
+    gap: 3px;
   }
 
   .movies-card-title {

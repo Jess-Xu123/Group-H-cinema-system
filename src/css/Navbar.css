@@ -274,6 +274,10 @@
 }
 
 @media (max-width: 480px) {
+  .rio-navbar-content {
+    column-gap: 12px;
+  }
+
   .rio-logo-main,
   .logo-dot {
     font-size: 30px;
@@ -285,7 +289,22 @@
   }
 
   .rio-nav-actions {
-    gap: 10px;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .location-picker {
+    min-height: 44px;
+  }
+
+  .location-divider {
+    margin-left: auto;
+  }
+
+  .rio-nav-actions > .rio-button--login,
+  .rio-nav-actions > .rio-button--register {
+    min-height: 44px;
   }
 
   .location-dropdown-menu {
