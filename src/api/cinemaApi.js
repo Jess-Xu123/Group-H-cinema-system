@@ -96,3 +96,18 @@ export async function removeAdminWaitlistEntry(waitlistId) {
   if (!response.ok) throw new Error(data?.error || "Failed to remove waitlist entry.");
   return data;
 }
+
+export function getEffectiveBasePriceCents(basePrice, isPremiere = false) {
+  if (basePrice === null || basePrice === undefined || basePrice === "") {
+    return null;
+  }
+  const rawCents = Math.round(Number(basePrice) * 100);
+  if (!Number.isFinite(rawCents)) return null;
+  return isPremiere ? Math.round(rawCents * 1.15) : rawCents;
+}
+
+export function formatEffectivePrice(basePrice, isPremiere = false) {
+  const cents = getEffectiveBasePriceCents(basePrice, isPremiere);
+  if (cents === null) return null;
+  return (cents / 100).toFixed(2);
+}
