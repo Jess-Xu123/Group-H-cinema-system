@@ -87,6 +87,7 @@ export default function OrdersPage() {
       history: bookings.filter(
         (booking) =>
           booking.status === "cancelled" ||
+          booking.status === "expired" ||
           (booking.status === "paid" && new Date(booking.start_time) < now),
       ),
     };
