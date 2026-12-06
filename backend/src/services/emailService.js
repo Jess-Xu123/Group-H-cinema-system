@@ -55,7 +55,11 @@ async function sendBookingConfirmationEmail(bookingDetails) {
 
   const transporter = await getTransporter();
   const seatList = (seats || [])
-    .map((s) => `Row ${s.row_number} - Seat ${s.seat_number}`)
+    .map((s) =>
+      Number(s.row_number) === 0
+        ? `Accessibility · W${s.seat_number}`
+        : `Row ${s.row_number} - Seat ${s.seat_number}`,
+    )
     .join(", ");
 
   const formattedTime = new Intl.DateTimeFormat("en-FI", {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { getMyBookings } from "../../api/bookingApi";
+import { formatSeatLabel } from "../../utils/seatLabel";
 import "../../css/user/ProfilePage.css";
 
 export default function ProfilePage() {
@@ -154,8 +155,7 @@ export default function ProfilePage() {
                     Seats:{" "}
                     {booking.seats
                       .map(
-                        (seat) =>
-                          `Row ${seat.row_number}, Seat ${seat.seat_number}`
+                        (seat) => formatSeatLabel(seat)
                       )
                       .join(" · ")}
                   </p>
@@ -261,7 +261,7 @@ export default function ProfilePage() {
                       {booking.seats
                         .map(
                           (seat) =>
-                            `${seat.row_number}-${seat.seat_number}`
+                            formatSeatLabel(seat)
                         )
                         .join(", ")}
                     </strong>

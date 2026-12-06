@@ -18,7 +18,6 @@ const staffBookingController = require("./staffBookingController");
 const bookingPaymentService = require("./bookingPaymentService");
 const waitlistController = require("./waitlistController");
 
-
 // GET /api/bookings/my-bookings
 async function getMyBookings(req, res) {
   try {
@@ -154,9 +153,13 @@ async function holdSeats(req, res) {
     const showtimeResult = await client.query(
       `
       SELECT
-        s.id, s.start_time, s.is_premiere,
+        s.id,
+        s.start_time,
+        s.is_premiere,
         m.base_price,
-        h.total_rows, h.seats_per_row
+        h.total_rows,
+        h.seats_per_row,
+        h.wheelchair_limit
       FROM showtimes s
       JOIN movies m ON m.id = s.movie_id
       JOIN halls h ON h.id = s.hall_id
@@ -237,6 +240,7 @@ async function holdSeats(req, res) {
       normalizedSeats = normalizeSeats(seats, {
         total_rows: showtime.total_rows,
         seats_per_row: showtime.seats_per_row,
+        wheelchair_limit: showtime.wheelchair_limit,
       });
     } catch (validationError) {
       await client.query("ROLLBACK");
@@ -298,7 +302,7 @@ async function holdSeats(req, res) {
       client,
       normalizedSeats,
       showtime.base_price,
-      Boolean(showtime.is_premiere)
+      Boolean(showtime.is_premiere),
     );
 
     const guestToken = userId ? null : crypto.randomBytes(32).toString("hex");
@@ -576,7 +580,10 @@ async function releaseBookingHold(req, res) {
       [bookingId],
     );
 
-    await waitlistController.notifyWaitlistForShowtime(client, booking.showtime_id);
+    await waitlistController.notifyWaitlistForShowtime(
+      client,
+      booking.showtime_id,
+    );
 
     await client.query("COMMIT");
     return res.status(200).json({

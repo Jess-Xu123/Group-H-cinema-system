@@ -10,6 +10,40 @@ const {
 const { hashGuestToken } = require("../services/bookingHelpers");
 
 async function notifyWaitlistForShowtime(dbClient, showtimeId) {
+  await expireShowtimeBookings(dbClient, showtimeId);
+
+  const hallResult = await dbClient.query(
+    `SELECT h.total_rows, h.seats_per_row
+     FROM showtimes s
+     JOIN halls h ON h.id = s.hall_id
+     WHERE s.id = $1`,
+    [showtimeId],
+  );
+  const hall = hallResult.rows[0];
+  if (!hall) return [];
+
+  const bookedResult = await dbClient.query(
+    `SELECT row_number, seat_number
+     FROM booked_seats
+     WHERE showtime_id = $1 AND released_at IS NULL`,
+    [showtimeId],
+  );
+  const takenSeats = new Set(
+    bookedResult.rows.map(
+      (seat) => `${seat.row_number}-${seat.seat_number}`,
+    ),
+  );
+  const hasOpenRegularSeat = getSeatRowNumbers(hall.total_rows).some((row) =>
+    getSeatNumbers(row, hall.seats_per_row).some(
+      (seat) =>
+        !(row === 1 && seat === 1) &&
+        !takenSeats.has(`${row}-${seat}`),
+    ),
+  );
+
+  // Wheelchair-only releases must not notify the regular-seat waitlist.
+  if (!hasOpenRegularSeat) return [];
+
   const { rows } = await dbClient.query(
     `UPDATE premiere_waitlist
      SET is_notified = TRUE

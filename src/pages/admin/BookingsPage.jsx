@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { RefreshCw, Search, Loader2, Ticket } from "lucide-react";
 import { getAdminBookings, confirmOfflinePayment } from "../../api/bookingApi";
+import { formatSeatLabel } from "../../utils/seatLabel";
 import "../../css/admin/AdminBookings.css";
 
 const STATUS_OPTIONS = [
@@ -48,7 +49,7 @@ function formatPrice(value) {
 }
 
 function formatSeat(seat) {
-  return `Row ${seat.row_number}, Seat ${seat.seat_number}`;
+  return formatSeatLabel(seat);
 }
 
 function BookingsPage() {

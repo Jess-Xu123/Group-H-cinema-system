@@ -9,6 +9,7 @@ const ALLOWED_TICKET_TYPES = new Set([
   "wheelchair",
   "loyalty_10th",
 ]);
+const MAX_WHEELCHAIR_SPACES = 10;
 
 function hashGuestToken(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -85,13 +86,20 @@ function normalizeSeats(seats, hall) {
     const row = Number(seat.row_number ?? seat.row);
     const number = Number(seat.seat_number ?? seat.seat ?? seat.number);
     const ticketType = seat.ticket_type || "normal";
+    const wheelchairLimit = Number(hall.wheelchair_limit ?? 0);
+    const seatCapacity = row === 0 ? wheelchairLimit : hall.seats_per_row;
 
     if (
       !Number.isInteger(row) ||
       !Number.isInteger(number) ||
       row < 0 ||
       (row !== 0 && !isSeatRowNumber(row, hall.total_rows)) ||
-      !isActualSeatNumber(row, number, hall.seats_per_row) ||
+      (row === 0 &&
+        (!Number.isInteger(wheelchairLimit) ||
+          wheelchairLimit < 0 ||
+          wheelchairLimit > MAX_WHEELCHAIR_SPACES ||
+          ticketType !== "wheelchair")) ||
+      !isActualSeatNumber(row, number, seatCapacity) ||
       (row === 1 && number === 1) ||
       !ALLOWED_TICKET_TYPES.has(ticketType)
     ) {

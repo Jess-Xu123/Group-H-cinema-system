@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { formatSeatLabel } from "../../utils/seatLabel";
 import "../../css/BookingSuccessPage.css";
 
 const API_BASE_URL =
@@ -214,8 +215,7 @@ function BookingSuccessPage() {
                     {booking.seats?.length
                       ? booking.seats
                           .map(
-                            (seat) =>
-                              `${seat.row_number}-${seat.seat_number}`
+                            (seat) => formatSeatLabel(seat)
                           )
                           .join(", ")
                       : "—"}

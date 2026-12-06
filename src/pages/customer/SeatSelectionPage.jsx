@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import BookingProgress from "../../components/BookingProgress";
+import AccessibilitySeatArea from "../../components/AccessibilitySeatArea";
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
 import { getShowtimeSeats, 
@@ -10,6 +11,7 @@ import { getShowtimeSeats,
 import { useAuth } from "../../context/AuthContext";
 import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import { createStaffOfflineBooking } from "../../api/bookingApi";
+import { formatSeatLabel } from "../../utils/seatLabel";
 import "../../css/Showtimes.css";
 import "../../css/BookingPanels.css";
 import "../../css/SeatSelection.css";
@@ -56,6 +58,10 @@ function getSeatRowNumbers(totalRows) {
 }
 
 function getSeatNumbers(row, seatsPerRow) {
+  if (row === 0) {
+    return Array.from({ length: seatsPerRow }, (_, index) => index + 1);
+  }
+
   // Row 13 is omitted, so labels after it are one higher than physical rows.
   const layoutRow = row > 13 ? row - 1 : row;
   const firstSeat =
@@ -64,8 +70,7 @@ function getSeatNumbers(row, seatsPerRow) {
       : layoutRow === 2
         ? seatsPerRow + 1
         : (layoutRow - 1) * seatsPerRow + 2;
-  const lastSeat =
-    layoutRow === 1 ? seatsPerRow : layoutRow * seatsPerRow + 1;
+  const lastSeat = layoutRow === 1 ? seatsPerRow : layoutRow * seatsPerRow + 1;
   const numbers = Array.from(
     { length: lastSeat - firstSeat + 1 },
     (_, index) => firstSeat + index,
@@ -156,9 +161,14 @@ export default function SeatSelectionPage() {
     if (!screening || selectedSeats.length === 0) return gaps;
 
     const seatsPerRow = Number(screening.seats_per_row) || 10;
+    const wheelchairLimit = Math.min(
+      10,
+      Math.max(0, Number(screening.wheelchair_limit) || 0),
+    );
 
     const isTaken = (row, pos) => {
-      const rowNumbers = getSeatNumbers(row, seatsPerRow);
+      const rowCapacity = row === 0 ? wheelchairLimit : seatsPerRow;
+      const rowNumbers = getSeatNumbers(row, rowCapacity);
       if (pos < 1 || pos > rowNumbers.length) return true;
       const num = rowNumbers[pos - 1];
       return (
@@ -170,7 +180,8 @@ export default function SeatSelectionPage() {
     const activeRows = new Set(selectedSeats.map((seat) => seat.row));
 
     activeRows.forEach((row) => {
-      for (let pos = 1; pos <= seatsPerRow; pos++) {
+      const rowCapacity = row === 0 ? wheelchairLimit : seatsPerRow;
+      for (let pos = 1; pos <= rowCapacity; pos++) {
         if (isTaken(row, pos)) continue;
 
         const leftBlocked = isTaken(row, pos - 1);
@@ -199,14 +210,11 @@ export default function SeatSelectionPage() {
 
     const key = seatKey(row, position);
     const dbSeatKey = seatKey(row, number);
-    // Keep the reserved accessibility seat unavailable.
+    // Keep the reserved standard seat unavailable.
     if (occupiedKeys.has(dbSeatKey) || (row === 1 && position === 1)) return;
 
     const alreadySelected = selectedKeys.has(key);
-    if (
-      !alreadySelected &&
-      selectedSeats.length >= MAX_TICKETS_PER_BOOKING
-    ) {
+    if (!alreadySelected && selectedSeats.length >= MAX_TICKETS_PER_BOOKING) {
       setSeatLimitNotice(SEAT_LIMIT_NOTICE);
       return;
     }
@@ -222,7 +230,15 @@ export default function SeatSelectionPage() {
               seatKey(seat.row, seat.position ?? selectedSeatNumber(seat)) !==
               key,
           )
-        : [...current, { row, seat_number: number, position }],
+        : [
+            ...current,
+            {
+              row,
+              seat_number: number,
+              position,
+              ticket_type: row === 0 ? "wheelchair" : "normal",
+            },
+          ],
     );
   }
 
@@ -267,18 +283,26 @@ export default function SeatSelectionPage() {
     }
   }
 
+  // Ordinary seat availability controls waitlisting; row-zero spaces are counted separately.
   const hasOpenSeat = screening
     ? getSeatRowNumbers(screening.total_rows).some((row) =>
         getSeatNumbers(row, Number(screening.seats_per_row)).some(
           (num) =>
-            !occupiedKeys.has(seatKey(row, num)) &&
-            !(row === 1 && num === 1),
+            !occupiedKeys.has(seatKey(row, num)) && !(row === 1 && num === 1),
         ),
       )
     : true;
+  const wheelchairSeatCount = Math.min(
+    10,
+    Math.max(0, Number(screening?.wheelchair_limit) || 0),
+  );
+  const availableWheelchairCount = Array.from(
+    { length: wheelchairSeatCount },
+    (_, index) => index + 1,
+  ).filter((number) => !occupiedKeys.has(seatKey(0, number))).length;
   const isSoldOut = Boolean(screening && !hasOpenSeat);
   const isPastScreening = Boolean(
-    screening?.start_time && new Date(screening.start_time) <= new Date()
+    screening?.start_time && new Date(screening.start_time) <= new Date(),
   );
   const isPrivateScreening = Boolean(screening?.is_private);
   const isBookingClosed = isPastScreening || isPrivateScreening;
@@ -350,7 +374,8 @@ export default function SeatSelectionPage() {
             {isPosMode && (
               <div className="pos-mode-banner" role="status">
                 <span>
-                  Staff Counter Mode · Direct Offline Ticketing (No Stripe Checkout)
+                  Staff Counter Mode · Direct Offline Ticketing (No Stripe
+                  Checkout)
                 </span>
                 <span className="pos-mode-operator">
                   Operator: {user?.email}
@@ -369,14 +394,6 @@ export default function SeatSelectionPage() {
                     Select available seats below
                   </span>
                 </div>
-                <p className="seat-screen-label">SCREEN · FRONT</p>
-                <div className="seat-screen" aria-hidden="true" />
-                {Number(screening.wheelchair_limit) > 0 && (
-                  <div className="booking-accessibility">
-                    Accessibility area · {screening.wheelchair_limit} wheelchair
-                    spaces
-                  </div>
-                )}
                 <div className="seat-legend" aria-label="Seat status legend">
                   <span>
                     <i className="seat-legend-available" /> Available
@@ -388,61 +405,78 @@ export default function SeatSelectionPage() {
                     <i className="seat-legend-occupied" /> Unavailable
                   </span>
                 </div>
-                <div className="seat-grid">
-                  {getSeatRowNumbers(screening.total_rows).map((row) => (
-                    <div className="seat-row" key={row}>
-                      <span className="seat-row-label">{row}</span>
-                      {getSeatNumbers(
-                        row,
-                        Number(screening.seats_per_row),
-                      ).map((number, index) => {
-                        const position = index + 1;
-                        const dbSeatKey = seatKey(row, number);
-
-                        const key = seatKey(row, position);
-                        const isBooked = occupiedKeys.has(dbSeatKey);
-                        const isReservedSeat = row === 1 && position === 1;
-                        const isSelected = selectedKeys.has(key);
-                        const unavailable = isBooked || isReservedSeat;
-                        const isStrandedGap = strandedGapKeys.has(key);
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            className={`seat ${
-                              isSelected
-                                ? "is-selected"
-                                : unavailable
-                                  ? "is-unavailable"
-                                  : isStrandedGap
-                                    ? "seat-gap-warning"
-                                    : ""
-                            }`}
-                            disabled={unavailable|| isBookingClosed}
-                            aria-pressed={isSelected}
-                            aria-label={`Row ${row}, seat ${number}${
-                              isBooked
-                                ? ", booked"
-                                : isReservedSeat
-                                  ? ", reserved"
-                                  : isSelected
-                                    ? ", selected"
-                                    : ", available"
-                            }`}
-                            onClick={() => toggleSeat(row, position, number)}
-                          >
-                            {number}
-                          </button>
-                        );
-                      })}
-                      <span className="seat-row-label">{row}</span>
-                    </div>
-                  ))}
-                </div>
                 <div className="booking-seat-entrances">
                   <span>← Rear entrance</span>
                   <span>Rear entrance →</span>
                 </div>
+                <div className="seat-grid">
+                  {[...getSeatRowNumbers(screening.total_rows)]
+                    .reverse()
+                    .map((row) => (
+                      <div className="seat-row" key={row}>
+                        <span className="seat-row-label">{row}</span>
+                        {getSeatNumbers(
+                          row,
+                          Number(screening.seats_per_row),
+                        ).map((number, index) => {
+                          const position = index + 1;
+                          const dbSeatKey = seatKey(row, number);
+
+                          const key = seatKey(row, position);
+                          const isBooked = occupiedKeys.has(dbSeatKey);
+                          const isReservedSeat = row === 1 && position === 1;
+                          const isSelected = selectedKeys.has(key);
+                          const unavailable = isBooked || isReservedSeat;
+                          const isStrandedGap = strandedGapKeys.has(key);
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              className={`seat ${
+                                isSelected
+                                  ? "is-selected"
+                                  : unavailable
+                                    ? "is-unavailable"
+                                    : isStrandedGap
+                                      ? "seat-gap-warning"
+                                      : ""
+                              }`}
+                              disabled={unavailable || isBookingClosed}
+                              aria-pressed={isSelected}
+                              aria-label={`Row ${row}, seat ${number}${
+                                isBooked
+                                  ? ", booked"
+                                  : isReservedSeat
+                                    ? ", reserved"
+                                    : isSelected
+                                      ? ", selected"
+                                      : ", available"
+                              }`}
+                              onClick={() => toggleSeat(row, position, number)}
+                            >
+                              {number}
+                            </button>
+                          );
+                        })}
+                        <span className="seat-row-label">{row}</span>
+                      </div>
+                    ))}
+                </div>
+                {/* In mirror-down order, this area sits between row 1 and the screen. */}
+                <AccessibilitySeatArea
+                  wheelchairLimit={screening.wheelchair_limit}
+                  occupiedKeys={occupiedKeys}
+                  selectedKeys={selectedKeys}
+                  strandedGapKeys={strandedGapKeys}
+                  isBookingClosed={isBookingClosed}
+                  onToggleSeat={toggleSeat}
+                />
+                <div
+                  className="seat-screen"
+                  aria-hidden="true"
+                  style={{ transform: "scaleY(-1)" }}
+                />
+                <p className="seat-screen-label">SCREEN · FRONT</p>
               </section>
 
               {/* Movie summary section */}
@@ -491,7 +525,7 @@ export default function SeatSelectionPage() {
                   >
                     <div className="checkout-ticket-heading">
                       <strong>
-                        Row {seat.row} · Seat {selectedSeatNumber(seat)}
+                        {formatSeatLabel(seat)}
                       </strong>
 
                       <span>€{(effectiveUnitPriceCents / 100).toFixed(2)}</span>
@@ -507,20 +541,31 @@ export default function SeatSelectionPage() {
                   <span>Total</span>
                   <strong>€ {total.toFixed(2)}</strong>
                 </div>
-                { isPrivateScreening ? (
-                <p className="showtimes-feedback showtimes-error" role="alert">
-                  This is a private company screening. Individual ticket sales are disabled.
-                </p>
+                {isPrivateScreening ? (
+                  <p
+                    className="showtimes-feedback showtimes-error"
+                    role="alert"
+                  >
+                    This is a private company screening. Individual ticket sales
+                    are disabled.
+                  </p>
                 ) : isPastScreening ? (
-                  <p className="showtimes-feedback showtimes-error" role="alert">
-                    This screening has already started or ended. Ticket sales are closed.
+                  <p
+                    className="showtimes-feedback showtimes-error"
+                    role="alert"
+                  >
+                    This screening has already started or ended. Ticket sales
+                    are closed.
                   </p>
                 ) : (
                   selectedSeats.length > 0 &&
                   selectedSeats.length <= MAX_TICKETS_PER_BOOKING &&
                   (isPosMode ? (
                     <div className="pos-checkout-box">
-                      <label className="pos-customer-label" htmlFor="pos-customer-email">
+                      <label
+                        className="pos-customer-label"
+                        htmlFor="pos-customer-email"
+                      >
                         Customer Email (optional, for loyalty points)
                       </label>
                       <input
@@ -566,8 +611,14 @@ export default function SeatSelectionPage() {
 
                 {isSoldOut && (
                   <div className="waitlist-box">
-                    <h3>Screening Full — Join Waitlist</h3>
-                    <p>Enter your email to get an alert if a seat opens up.</p>
+                    <h3>Regular Seats Sold Out — Join Waitlist</h3>
+                    <p>
+                      {availableWheelchairCount > 0
+                        ? `${availableWheelchairCount} extra wheelchair ${
+                            availableWheelchairCount === 1 ? "space is" : "spaces are"
+                          } still available. Select one in the seat map to buy it, or join the waitlist for a regular seat.`
+                        : "No wheelchair spaces are available. Enter your email to get an alert if a regular seat opens up."}
+                    </p>
                     <form
                       className="waitlist-form"
                       onSubmit={handleJoinWaitlist}
@@ -625,8 +676,8 @@ export default function SeatSelectionPage() {
               </aside>
             </div>
             <p className="booking-seat-instructions">
-              Click any available seat to select or deselect it. Booked seats
-              are unavailable.
+              Click any available seat, including wheelchair spaces, to select
+              or deselect it. Booked seats are unavailable.
             </p>
           </>
         )}
