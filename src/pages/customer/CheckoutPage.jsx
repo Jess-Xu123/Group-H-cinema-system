@@ -8,6 +8,7 @@ import {
   releaseBookingHold,
   reserveBooking,
 } from "../../api/bookingApi";
+import { getEffectiveBasePriceCents } from "../../api/cinemaApi";
 import { getTicketDiscounts } from "../../api/ticketDiscountApi";
 import { formatSeatLabel } from "../../utils/seatLabel";
 import BookingProgress from "../../components/BookingProgress";
@@ -74,9 +75,8 @@ export default function CheckoutPage() {
     }))
   );
 
-  const basePriceCents = Math.round(
-    Number(screening?.base_price || 0) * 100
-  );
+  const basePriceCents = 
+    getEffectiveBasePriceCents(screening?.base_price, screening?.is_premiere) || 0;
 
   const [ticketDiscounts, setTicketDiscounts] = useState(null);
   const [discountsLoading, setDiscountsLoading] = useState(true);
@@ -767,6 +767,9 @@ export default function CheckoutPage() {
                   )}
                   <div>
                     <h3>{screening.movie_title}</h3>
+                    {screening.is_premiere && (
+                      <p className="showtime-premiere-badge">Premiere (+15%)</p>
+                    )}
                     <p>
                       {screening.city} · {screening.hall_name}
                     </p>

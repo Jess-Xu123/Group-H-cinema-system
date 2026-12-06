@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import Footer from "../../components/Footer";
+import { ArrowUpRightIcon } from "../../components/Icons";
 import { getMovies, getShowtimes } from "../../api/cinemaApi";
 import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import "../../css/MoviesPage.css";
@@ -154,41 +155,59 @@ export default function MoviesPage() {
 
           {!loading && !error && displayedMovies.length > 0 && (
             <div className="movies-grid">
-              {displayedMovies.map((movie) => (
-                <article className="movies-card" key={movie.id}>
-                  <div className="movies-card-poster-wrap">
-                    <img
-                      className="movies-card-poster"
-                      src={movie.poster_url}
-                      alt={`${movie.title} poster`}
-                      loading="lazy"
-                    />
-                    {hasPremiere(movie.id) && (
-                      <span className="movies-premiere-badge">Premiere</span>
-                    )}
-                  </div>
+              {displayedMovies.map((movie) => {
+                const movieDetailsUrl = `/movie/${movie.id}?city=${encodeURIComponent(
+                  selectedCity,
+                )}`;
 
-                  <div className="movies-card-content">
-                    <p className="movies-card-genre">{movie.genre}</p>
-                    <h2 className="movies-card-title">{movie.title}</h2>
-                    <p className="movies-card-meta">
-                      <span>{movie.duration_min} min</span>
-                      <span className="movies-meta-separator" aria-hidden="true">
-                        ·
-                      </span>
-                      <span>{movie.age_rating}</span>
-                    </p>
+                return (
+                  <article className="movies-card" key={movie.id}>
                     <Link
-                      className="movies-card-link"
-                      to={`/movie/${movie.id}?city=${encodeURIComponent(
-                        selectedCity,
-                      )}`}
+                      className="movies-card-poster-link"
+                      to={movieDetailsUrl}
+                      aria-label={`View ${movie.title} details`}
                     >
-                      View Movie Details <span aria-hidden="true">↗</span>
+                      <div className="movies-card-poster-wrap">
+                        <img
+                          className="movies-card-poster"
+                          src={movie.poster_url}
+                          alt={`${movie.title} poster`}
+                          loading="lazy"
+                        />
+                        {hasPremiere(movie.id) && (
+                          <span className="movies-premiere-badge">
+                            Premiere
+                          </span>
+                        )}
+                      </div>
                     </Link>
-                  </div>
-                </article>
-              ))}
+
+                    <div className="movies-card-content">
+                      <p className="movies-card-genre">{movie.genre}</p>
+                      <h2 className="movies-card-title">{movie.title}</h2>
+                      <p className="movies-card-meta">
+                        <span>{movie.duration_min} min</span>
+                        <span
+                          className="movies-meta-separator"
+                          aria-hidden="true"
+                        >
+                          ·
+                        </span>
+                        <span>{movie.age_rating}</span>
+                      </p>
+                      <Link
+                        className="movies-card-link"
+                        to={movieDetailsUrl}
+                      >
+                        View Movie Details
+                        <span className="movies-card-link-icon">
+                          <ArrowUpRightIcon size={14} color="currentColor" />
+                        </span>
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>

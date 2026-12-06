@@ -18,7 +18,6 @@ const staffBookingController = require("./staffBookingController");
 const bookingPaymentService = require("./bookingPaymentService");
 const waitlistController = require("./waitlistController");
 
-
 // GET /api/bookings/my-bookings
 async function getMyBookings(req, res) {
   try {
@@ -154,8 +153,13 @@ async function holdSeats(req, res) {
     const showtimeResult = await client.query(
       `
       SELECT
-        s.id, s.start_time, m.base_price,
-        h.total_rows, h.seats_per_row, h.wheelchair_limit
+        s.id,
+        s.start_time,
+        s.is_premiere,
+        m.base_price,
+        h.total_rows,
+        h.seats_per_row,
+        h.wheelchair_limit
       FROM showtimes s
       JOIN movies m ON m.id = s.movie_id
       JOIN halls h ON h.id = s.hall_id
@@ -243,9 +247,6 @@ async function holdSeats(req, res) {
       return res.status(400).json({ message: validationError.message });
     }
 
-    // Convert the movie's base price into cents to avoid floating-point issues.
-    const basePriceCents = Math.round(Number(showtime.base_price) * 100);
-
     const loyaltySeatsCount = normalizedSeats.filter(
       (seat) => seat.ticket_type === "loyalty_10th",
     ).length;
@@ -301,6 +302,7 @@ async function holdSeats(req, res) {
       client,
       normalizedSeats,
       showtime.base_price,
+      Boolean(showtime.is_premiere),
     );
 
     const guestToken = userId ? null : crypto.randomBytes(32).toString("hex");
@@ -578,7 +580,10 @@ async function releaseBookingHold(req, res) {
       [bookingId],
     );
 
-    await waitlistController.notifyWaitlistForShowtime(client, booking.showtime_id);
+    await waitlistController.notifyWaitlistForShowtime(
+      client,
+      booking.showtime_id,
+    );
 
     await client.query("COMMIT");
     return res.status(200).json({

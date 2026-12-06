@@ -117,8 +117,12 @@ function normalizeSeats(seats, hall) {
 }
 
 
-async function calculateSeatsPricing(dbClient, normalizedSeats, basePrice) {
-  const basePriceCents = Math.round(Number(basePrice) * 100);
+async function calculateSeatsPricing(dbClient, normalizedSeats, basePrice, isPremiere = false) {
+  const rawBasePriceCents = Math.round(Number(basePrice) * 100);
+  const basePriceCents = isPremiere
+    ? Math.round(rawBasePriceCents * 1.15)
+    : rawBasePriceCents;
+
   const discountSettings = await getTicketDiscountSettings(dbClient);
 
   const seatsWithPrices = normalizedSeats.map((seat) => {

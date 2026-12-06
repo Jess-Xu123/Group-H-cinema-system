@@ -4,7 +4,10 @@ import BookingProgress from "../../components/BookingProgress";
 import AccessibilitySeatArea from "../../components/AccessibilitySeatArea";
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
-import { getShowtimeSeats, joinShowtimeWaitlist } from "../../api/cinemaApi";
+import { getShowtimeSeats, 
+  joinShowtimeWaitlist, 
+  getEffectiveBasePriceCents 
+} from "../../api/cinemaApi";
 import { useAuth } from "../../context/AuthContext";
 import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import { createStaffOfflineBooking } from "../../api/bookingApi";
@@ -196,9 +199,11 @@ export default function SeatSelectionPage() {
     return gaps;
   }, [screening, selectedSeats, occupiedKeys, selectedKeys]);
 
-  const total = screening
-    ? Number(screening.base_price) * selectedSeats.length
+  const effectiveUnitPriceCents = screening
+    ? getEffectiveBasePriceCents(screening.base_price, screening.is_premiere) || 0
     : 0;
+
+  const total = (effectiveUnitPriceCents * selectedSeats.length) / 100;
 
   function toggleSeat(row, position, number) {
     if (isBookingClosed) return;
@@ -483,6 +488,9 @@ export default function SeatSelectionPage() {
                   )}
                   <div>
                     <h3>{screening.movie_title}</h3>
+                    {screening.is_premiere && (
+                      <p className="showtime-premiere-badge">Premiere (+15%)</p>
+                    )}
                     <p>
                       {screening.city} · {screening.hall_name}
                     </p>
@@ -520,7 +528,7 @@ export default function SeatSelectionPage() {
                         {formatSeatLabel(seat)}
                       </strong>
 
-                      <span>€{Number(screening.base_price).toFixed(2)}</span>
+                      <span>€{(effectiveUnitPriceCents / 100).toFixed(2)}</span>
                     </div>
                   </div>
                 ))}
