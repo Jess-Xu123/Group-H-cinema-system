@@ -1,5 +1,46 @@
 const pool = require("../config/db");
 
+async function expireStripeSessionsForBookings(bookingIds) {
+  if (!bookingIds?.length || !process.env.STRIPE_SECRET_KEY) return;
+
+  try {
+    const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+    const { rows } = await pool.query(
+      `
+      SELECT id, stripe_checkout_session_id
+      FROM stripe_payment_attempts
+      WHERE booking_id = ANY($1::int[])
+        AND status = 'created'
+        AND stripe_checkout_session_id IS NOT NULL
+      `,
+      [bookingIds]
+    );
+
+    for (const attempt of rows) {
+      try {
+        await stripe.checkout.sessions.expire(attempt.stripe_checkout_session_id);
+        await pool.query(
+          `
+          UPDATE stripe_payment_attempts
+          SET status = 'expired',
+              updated_at = NOW()
+          WHERE id = $1
+            AND status = 'created'
+          `,
+          [attempt.id]
+        );
+      } catch (err) {
+        console.warn(
+          `[STRIPE] Could not expire session ${attempt.stripe_checkout_session_id}:`,
+          err.message
+        );
+      }
+    }
+  } catch (err) {
+    console.error("[STRIPE] Failed to look up sessions to expire:", err.message);
+  }
+}
+
 // Must be called inside an existing transaction.
 // Locking booking rows prevents expiration racing with payment/reservation updates.
 async function expireShowtimeBookings(client, showtimeId) {
@@ -14,6 +55,7 @@ async function expireShowtimeBookings(client, showtimeId) {
     `,
     [showtimeId]
   );
+
 
   for (const row of result.rows) {
     const expired = await client.query(
@@ -64,6 +106,8 @@ async function expireExpiredBookings(batchSize = 100) {
       [batchSize]
     );
 
+    const expiredBookingIds = [];
+
     for (const row of result.rows) {
       const expired = await client.query(
         `
@@ -78,6 +122,7 @@ async function expireExpiredBookings(batchSize = 100) {
       );
 
       if (expired.rowCount > 0) {
+        expiredBookingIds.push(row.id);
         await client.query(
           `
           UPDATE booked_seats
@@ -91,6 +136,7 @@ async function expireExpiredBookings(batchSize = 100) {
     }
 
     await client.query("COMMIT");
+    await expireStripeSessionsForBookings(expiredBookingIds);
     return result.rowCount;
   } catch (error) {
     await client.query("ROLLBACK");
@@ -103,4 +149,5 @@ async function expireExpiredBookings(batchSize = 100) {
 module.exports = {
   expireShowtimeBookings,
   expireExpiredBookings,
+  expireStripeSessionsForBookings,
 };

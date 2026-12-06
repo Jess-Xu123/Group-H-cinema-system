@@ -382,6 +382,17 @@ async function createCheckoutSession(req, res) {
       )
       .join("; ");
 
+      const nowSec = Math.floor(Date.now() / 1000);
+      const minStripeExpiry = nowSec + 31 * 60;
+      const maxStripeExpiry = nowSec + 23 * 60 * 60;
+      const bookingExpirySec = Math.floor(
+        new Date(booking.expires_at).getTime() / 1000
+      );
+      const stripeExpiresAt = Math.min(
+        maxStripeExpiry,
+        Math.max(minStripeExpiry, bookingExpirySec)
+      );
+
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
@@ -423,6 +434,7 @@ async function createCheckoutSession(req, res) {
 
         cancel_url:
           `${clientUrl}/checkout?booking_id=${booking.id}&payment=cancelled`,
+          expires_at: stripeExpiresAt,
       },
       {
         idempotencyKey: paymentAttempt.idempotency_key,
