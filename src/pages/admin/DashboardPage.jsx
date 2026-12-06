@@ -448,7 +448,26 @@ function DashboardPage() {
         </div>
 
         {waitlistMessage && (
-          <p className="dashboard-error">{waitlistMessage}</p>
+          <div
+            role="alert"
+            className={`waitlist-banner ${
+              /remove|removed|delete|fail|error|unable|no |invalid|cannot/i.test(
+                waitlistMessage,
+              )
+                ? "waitlist-banner--error"
+                : "waitlist-banner--success"
+            }`}
+          >
+            <span>{waitlistMessage}</span>
+            <button
+              type="button"
+              className="waitlist-banner-close"
+              onClick={() => setWaitlistMessage("")}
+              aria-label="Dismiss message"
+            >
+              ×
+            </button>
+          </div>
         )}
 
         <div className="dashboard-table-wrapper">
