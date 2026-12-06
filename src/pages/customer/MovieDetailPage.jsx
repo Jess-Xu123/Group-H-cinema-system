@@ -9,6 +9,7 @@ import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
 import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import { getMovies, getShowtimes } from "../../api/cinemaApi";
+import { formatEffectivePrice } from "../../api/cinemaApi";
 import "../../css/MovieDetail.css";
 import "../../css/Showtimes.css";
 
@@ -416,14 +417,16 @@ export default function MovieDetailPage() {
                             setChosenShowtimeId(String(st.showtime_id))
                           }
                         >
-                          <div className="movie-selected-slot-time">
-                            <strong>{formatTime(st.start_time)}</strong>
-                            <span>{st.hall_name} · 2D</span>
-                          </div>
-                          <div className="movie-selected-slot-price">
-                            €{Number(st.base_price).toFixed(2)}
-                            <span>per adult</span>
-                          </div>
+                        <div className="movie-selected-slot-time">
+                          <strong>{formatTime(st.start_time)}</strong>
+                          <span>
+                            {st.hall_name} · 2D{st.is_premiere ? " · Premiere (+15%)" : ""}
+                          </span>
+                        </div>
+                        <div className="movie-selected-slot-price">
+                          €{formatEffectivePrice(st.base_price, st.is_premiere)}
+                          <span>per adult</span>
+                        </div>
                         </div>
                       );
                     })}

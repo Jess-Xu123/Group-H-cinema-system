@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
 import { getShowtimes } from "../../api/cinemaApi";
+import { getEffectiveBasePriceCents } from "../../api/cinemaApi";
 import { useCinemaLocation } from "../../context/CinemaLocationContext";
 import "../../css/Showtimes.css";
 
@@ -267,7 +268,11 @@ export default function ShowtimesPage() {
                   city: selectedCity,
                 },
               )}`;
-              const price = Number(showtime.base_price);
+              const effectiveCents = getEffectiveBasePriceCents(
+                showtime.base_price,
+                showtime.is_premiere,
+              );
+              const price = effectiveCents !== null ? effectiveCents / 100 : Number.NaN;
 
               return (
                 <article
@@ -316,6 +321,7 @@ export default function ShowtimesPage() {
                     </span>
                     <span className="showtimes-slot-room">
                       {showtime.hall_name} · {showtime.city}
+                      {showtime.is_premiere ? " · Premiere (+15%)" : ""}
                     </span>
                     <span className="showtimes-slot-arrow" aria-hidden="true">
                       →

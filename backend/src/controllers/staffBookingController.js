@@ -170,6 +170,7 @@ async function createStaffOfflineBooking(req, res) {
         s.id,
         s.start_time,
         s.is_private_company,
+        s.is_premiere,
         m.base_price,
         m.title AS movie_title,
         h.name AS hall_name,
@@ -270,6 +271,7 @@ async function createStaffOfflineBooking(req, res) {
       client,
       normalizedSeats,
       showtime.base_price,
+      Boolean(showtime.is_premiere)
     );
 
     const bookingResult = await client.query(

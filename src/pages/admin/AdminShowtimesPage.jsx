@@ -7,6 +7,7 @@ import {
   updateShowtime,
   deleteShowtime,
 } from "../../api/showtimeApi";
+import { formatEffectivePrice } from "../../api/cinemaApi";
 import "../../css/admin/AdminShowtimes.css";
 
 const EMPTY_FORM = {
@@ -68,6 +69,13 @@ function AdminShowtimesPage() {
   const [deletingId, setDeletingId] = useState(null);
 
   const formRef = useRef(null);
+
+  const selectedMovie = useMemo(
+    () => movies.find((m) => String(m.id) === String(formData.movie_id)) || null,
+    [movies, formData.movie_id],
+  );
+  const standardPricePreview = formatEffectivePrice(selectedMovie?.base_price, false);
+  const premierePricePreview = formatEffectivePrice(selectedMovie?.base_price, true);
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
@@ -336,8 +344,18 @@ function AdminShowtimesPage() {
                 name="is_premiere"
                 checked={formData.is_premiere}
                 onChange={handleChange}
+                disabled={coreFieldsLocked}
               />
-              Premiere
+              Premiere (+15%)
+              {selectedMovie && (
+                <small style={{ marginLeft: "8px", opacity: 0.85 }}>
+                  {standardPricePreview === null
+                    ? "(Base price not configured)"
+                    : formData.is_premiere
+                      ? `— Preview: €${premierePricePreview} (standard €${standardPricePreview})`
+                      : `— Standard: €${standardPricePreview}`}
+                </small>
+              )}
             </label>
 
             <label className="showtime-checkbox-label">
@@ -488,9 +506,13 @@ function AdminShowtimesPage() {
                   <p>Start: {formatDateTime(showtime.start_time)}</p>
                   <p>End: {formatDateTime(showtime.end_time)}</p>
                   <p>Duration: {showtime.duration_min} minutes</p>
+                  <p>
+                    Ticket Price: €
+                    {formatEffectivePrice(showtime.base_price, showtime.is_premiere) ?? "N/A"}
+                  </p>
 
                   <div className="showtime-tags">
-                    {showtime.is_premiere && <span>Premiere</span>}
+                    {showtime.is_premiere && <span>Premiere (+15%)</span>}
                     {showtime.is_private_company && (
                       <span>Private: {showtime.company_name}</span>
                     )}

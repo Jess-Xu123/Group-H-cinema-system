@@ -140,6 +140,7 @@ router.get("/", async (req, res) => {
           m.duration_min,
           m.poster_url,
           m.is_published,
+          m.base_price,
 
           h.name AS hall_name,
           h.city,
@@ -180,7 +181,7 @@ router.get("/options", async (req, res) => {
   try {
     const [moviesResult, hallsResult] = await Promise.all([
       pool.query(`
-        SELECT id, title, duration_min
+        SELECT id, title, duration_min, base_price
         FROM movies
         ORDER BY title ASC
       `),
@@ -245,13 +246,23 @@ router.post("/", async (req, res) => {
     }
 
     const movieResult = await client.query(
-      "SELECT id, duration_min FROM movies WHERE id = $1",
+      "SELECT id, duration_min, base_price FROM movies WHERE id = $1",
       [movieId]
     );
 
     if (movieResult.rowCount === 0) {
       await client.query("ROLLBACK");
       return res.status(404).json({ error: "Movie not found." });
+    }
+
+    if (
+      movieResult.rows[0].base_price === null ||
+      movieResult.rows[0].base_price === undefined
+    ) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error: "Cannot schedule a showtime for a movie without a configured base price.",
+      });
     }
 
     const durationMin = movieResult.rows[0].duration_min;
@@ -310,6 +321,7 @@ router.post("/", async (req, res) => {
           m.duration_min,
           m.poster_url,
           m.is_published,
+          m.base_price,
           h.name AS hall_name,
           h.city,
           h.capacity,
@@ -397,6 +409,7 @@ router.put("/:id", async (req, res) => {
     const coreFieldsChanged =
       Number(current.movie_id) !== movieId ||
       Number(current.hall_id) !== hallId ||
+      Boolean(current.is_premiere) !== isPremiere ||
       new Date(current.start_time).getTime() !== startTime.getTime();
 
     if (hasBookings && coreFieldsChanged) {
@@ -479,6 +492,7 @@ router.put("/:id", async (req, res) => {
           m.duration_min,
           m.poster_url,
           m.is_published,
+          m.base_price,
           h.name AS hall_name,
           h.city,
           h.capacity,
