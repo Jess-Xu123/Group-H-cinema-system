@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createCheckoutSession } from "../../api/paymentApi";
 import { Link } from "react-router-dom";
 import { getMyBookings, cancelReservation } from "../../api/bookingApi";
+import { formatSeatLabel } from "../../utils/seatLabel";
 import "../../css/user/OrdersPage.css";
 
 const filters = [
@@ -256,8 +257,7 @@ export default function OrdersPage() {
                             {" · "}
                             {booking.seats
                               .map(
-                                (seat) =>
-                                  `Row ${seat.row_number} · Seat ${seat.seat_number}`,
+                                (seat) => formatSeatLabel(seat),
                               )
                               .join(", ")}
                           </p>
@@ -341,8 +341,7 @@ export default function OrdersPage() {
                         <strong>
                           {selectedBooking.seats
                             .map(
-                              (seat) =>
-                                `Row ${seat.row_number} · Seat ${seat.seat_number}`,
+                              (seat) => formatSeatLabel(seat),
                             )
                             .join(", ")}
                         </strong>

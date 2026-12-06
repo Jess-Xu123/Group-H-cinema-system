@@ -155,7 +155,7 @@ async function holdSeats(req, res) {
       `
       SELECT
         s.id, s.start_time, m.base_price,
-        h.total_rows, h.seats_per_row
+        h.total_rows, h.seats_per_row, h.wheelchair_limit
       FROM showtimes s
       JOIN movies m ON m.id = s.movie_id
       JOIN halls h ON h.id = s.hall_id
@@ -236,6 +236,7 @@ async function holdSeats(req, res) {
       normalizedSeats = normalizeSeats(seats, {
         total_rows: showtime.total_rows,
         seats_per_row: showtime.seats_per_row,
+        wheelchair_limit: showtime.wheelchair_limit,
       });
     } catch (validationError) {
       await client.query("ROLLBACK");

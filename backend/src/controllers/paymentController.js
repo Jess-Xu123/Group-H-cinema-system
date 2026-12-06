@@ -378,7 +378,10 @@ async function createCheckoutSession(req, res) {
 
     const seatDescription = seats
       .map(
-        (seat) => `Row ${seat.row_number}, Seat ${seat.seat_number}`
+        (seat) =>
+          Number(seat.row_number) === 0
+            ? `Accessibility · W${seat.seat_number}`
+            : `Row ${seat.row_number}, Seat ${seat.seat_number}`,
       )
       .join("; ");
 

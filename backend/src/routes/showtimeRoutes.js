@@ -130,6 +130,7 @@ router.get("/:id/seats", async (req, res) => {
     `;
     const bookedSeatsResult = await pool.query(bookedSeatsQuery, [showtimeId]);
     
+    // Virtual row zero is extra capacity and does not keep ordinary seats from selling out.
     const takenBookableSeats = bookedSeatsResult.rows.filter(
       (seat) =>
         seat.row_number > 0 &&
@@ -168,6 +169,7 @@ try {
       SELECT
         h.total_rows,
         h.seats_per_row,
+      -- Extra wheelchair spaces never block the regular-seat waitlist.
         COUNT(bs.id) FILTER (
           WHERE bs.row_number > 0
             AND NOT (bs.row_number = 1 AND bs.seat_number = 1)

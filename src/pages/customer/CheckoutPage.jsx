@@ -9,6 +9,7 @@ import {
   reserveBooking,
 } from "../../api/bookingApi";
 import { getTicketDiscounts } from "../../api/ticketDiscountApi";
+import { formatSeatLabel } from "../../utils/seatLabel";
 import BookingProgress from "../../components/BookingProgress";
 import Footer from "../../components/Footer";
 import Navbar from "../../components/Navbar";
@@ -66,7 +67,10 @@ export default function CheckoutPage() {
   const [selectedSeats, setSelectedSeats] = useState(() =>
     (checkout.selectedSeats || []).map((seat) => ({
       ...seat,
-      ticket_type: seat.ticket_type || "normal",
+      ticket_type:
+        Number(seat.row_number ?? seat.row) === 0
+          ? "wheelchair"
+          : seat.ticket_type || "normal",
     }))
   );
 
@@ -779,6 +783,7 @@ export default function CheckoutPage() {
                   const number =
                     seat.seat_number ?? seat.number ?? seat.position;
                   const ticketType = seat.ticket_type || "normal";
+                  const isWheelchairSpace = Number(row) === 0;
                   const seatPrice = getSeatPriceCents(seat) / 100;
                   const canEditTicketType =
                     !holdInfo?.bookingId ||
@@ -790,53 +795,60 @@ export default function CheckoutPage() {
                       key={`${row}-${number}`}
                     >
                       <div className="checkout-ticket-heading">
-                        <strong>Row {row} · Seat {number}</strong>
+                        <strong>{formatSeatLabel(seat)}</strong>
                         <span>€{seatPrice.toFixed(2)}</span>
                       </div>
 
-                      <label className="checkout-ticket-label">
-                        Ticket type
-                        <select
-                          value={ticketType}
-                          disabled={
-                            loading ||
-                            paymentSucceeded ||
-                            !canEditTicketType ||
-                            isExpired
-                          }
-                          onChange={(event) =>
-                            handleTicketTypeChange(seat, event.target.value)
-                          }
-                        >
-                          <option value="normal">
-                            Standard — full price
-                          </option>
-                          <option value="child_under_12">
-                            Child under 12 — {" "}
-                            {ticketDiscounts?.child_ticket_discount_percent ?? 50}% off
-                          </option>
-                          <option value="wheelchair">
-                            Wheelchair — full price
-                          </option>
-                          {isLoggedIn && (
-                          <option
-                            value="loyalty_10th"
+                      {isWheelchairSpace ? (
+                        <div className="checkout-ticket-label">
+                          Ticket type · Wheelchair — full price
+                        </div>
+                      ) : (
+                        <label className="checkout-ticket-label">
+                          Ticket type
+                          <select
+                            value={ticketType}
                             disabled={
-                              loadingRewards ||
-                              !loyaltyRewards ||
-                              Number(loyaltyRewards.available_rewards) <=
-                                selectedSeats.filter(
-                                  (item) => item.ticket_type === "loyalty_10th"
-                                ).length -
-                                  (ticketType === "loyalty_10th" ? 1 : 0)
+                              loading ||
+                              paymentSucceeded ||
+                              !canEditTicketType ||
+                              isExpired
+                            }
+                            onChange={(event) =>
+                              handleTicketTypeChange(seat, event.target.value)
                             }
                           >
-                            10th ticket reward —{" "}
-                            {ticketDiscounts?.loyalty_ticket_discount_percent ?? 50}% off
-                          </option>
-                          )}
-                        </select>
-                      </label>
+                            <option value="normal">
+                              Standard — full price
+                            </option>
+                            <option value="child_under_12">
+                              Child under 12 —{" "}
+                              {ticketDiscounts?.child_ticket_discount_percent ?? 50}% off
+                            </option>
+                            <option value="wheelchair">
+                              Wheelchair — full price
+                            </option>
+                            {isLoggedIn && (
+                              <option
+                                value="loyalty_10th"
+                                disabled={
+                                  loadingRewards ||
+                                  !loyaltyRewards ||
+                                  Number(loyaltyRewards.available_rewards) <=
+                                    selectedSeats.filter(
+                                      (item) =>
+                                        item.ticket_type === "loyalty_10th",
+                                    ).length -
+                                      (ticketType === "loyalty_10th" ? 1 : 0)
+                                }
+                              >
+                                10th ticket reward —{" "}
+                                {ticketDiscounts?.loyalty_ticket_discount_percent ?? 50}% off
+                              </option>
+                            )}
+                          </select>
+                        </label>
+                      )}
                     </div>
                   );
                 })}
