@@ -827,10 +827,7 @@ export default function CheckoutPage() {
                             <option value="child_under_12">
                               Child under 12 —{" "}
                               {ticketDiscounts?.child_ticket_discount_percent ?? 50}% off
-                            </option>
-                            <option value="wheelchair">
-                              Wheelchair — full price
-                            </option>
+                            </option>                     
                             {isLoggedIn && (
                               <option
                                 value="loyalty_10th"

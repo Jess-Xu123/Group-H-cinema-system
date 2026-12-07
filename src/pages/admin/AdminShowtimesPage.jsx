@@ -114,18 +114,6 @@ function AdminShowtimesPage() {
     [halls, filters.city]
   );
 
-  const formHalls = useMemo(() => {
-    const selectedMovieHall = halls.find(
-      (hall) => String(hall.id) === String(formData.hall_id)
-    );
-
-    if (!selectedMovieHall) return halls;
-
-    return halls.filter(
-      (hall) => hall.city === selectedMovieHall.city
-    );
-  }, [halls, formData.hall_id]);
-
   const filteredShowtimes = useMemo(() => {
     return showtimes.filter((showtime) => {
       if (filters.city && showtime.city !== filters.city) return false;
@@ -317,7 +305,7 @@ function AdminShowtimesPage() {
                 required
               >
                 <option value="">Select hall</option>
-                {formHalls.map((hall) => (
+                {halls.map((hall) => (
                   <option key={hall.id} value={hall.id}>
                     {hall.city} - {hall.name}
                   </option>
