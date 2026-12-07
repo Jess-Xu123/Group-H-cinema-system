@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const pool = require("../config/db");
 const {
   expireShowtimeBookings,
+  expireStripeSessionsForBookings,
 } = require("../services/bookingExpirationService");
 const {
   hashGuestToken,
@@ -586,6 +587,7 @@ async function releaseBookingHold(req, res) {
     );
 
     await client.query("COMMIT");
+    await expireStripeSessionsForBookings([bookingId]);
     return res.status(200).json({
       message:
         newStatus === "expired"
@@ -653,6 +655,7 @@ async function cancelReservation(req, res) {
     );
 
     await client.query("COMMIT");
+    await expireStripeSessionsForBookings([bookingId]);
     return res
       .status(200)
       .json({ message: "Reservation updated.", status: newStatus });
