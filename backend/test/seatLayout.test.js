@@ -37,6 +37,9 @@ test("returns actual seat labels in the visual S-shaped order", () => {
 });
 
 test("validates actual seat labels against their row", () => {
+  assert.equal(isActualSeatNumber(0, 1, 10), true);
+  assert.equal(isActualSeatNumber(0, 10, 10), true);
+  assert.equal(isActualSeatNumber(0, 11, 10), false);
   assert.equal(isActualSeatNumber(2, 21, 10), true);
   assert.equal(isActualSeatNumber(2, 13, 10), false);
   assert.equal(isActualSeatNumber(3, 21, 10), false);
@@ -44,6 +47,11 @@ test("validates actual seat labels against their row", () => {
   assert.equal(isActualSeatNumber(14, 122, 10), true);
   assert.equal(isActualSeatNumber(21, 192, 10), true);
   assert.equal(isActualSeatNumber(20, 192, 10), false);
+});
+
+test("keeps the virtual wheelchair row outside regular hall capacity", () => {
+  assert.deepEqual(getSeatNumbers(0, 3), [1, 2, 3]);
+  assert.equal(getBookableSeatCount(10, 10), 99);
 });
 
 test("maps 20 physical rows around the row-13 label gap", () => {

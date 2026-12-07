@@ -344,7 +344,6 @@
   margin: 0;
   min-height: 44px;
 }
-
 .booking-submit-row .movie-select-seats.is-payment-active {
   background: var(--rio-gold);
   color: var(--rio-bg-dark);
@@ -353,13 +352,6 @@
 
 .booking-submit-row .movie-select-seats.is-payment-active:hover {
   background: var(--rio-gold-hover);
-}
-
-.booking-submit-row .movie-select-seats:not(.is-payment-active) {
-  border-color: var(--rio-border-subtle);
-  background: var(--rio-surface-dark);
-  color: var(--rio-text-muted);
-  box-shadow: none;
 }
 
 .booking-submit-row p {
