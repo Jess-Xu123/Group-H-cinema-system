@@ -99,6 +99,7 @@ function normalizeSeats(seats, hall) {
           wheelchairLimit < 0 ||
           wheelchairLimit > MAX_WHEELCHAIR_SPACES ||
           ticketType !== "wheelchair")) ||
+          (row !== 0 && ticketType === "wheelchair") ||
       !isActualSeatNumber(row, number, seatCapacity) ||
       (row === 1 && number === 1) ||
       !ALLOWED_TICKET_TYPES.has(ticketType)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getMovies, getShowtimes } from "../../api/cinemaApi";
+import {
+getMovies, getShowtimes, getEffectiveBasePriceCents,} from "../../api/cinemaApi";
 import Navbar from "../../components/Navbar";
 import HeroBanner from "../../components/HeroBanner";
 import MovieCard from "../../components/MovieCard";
@@ -165,6 +166,10 @@ export default function HomePage() {
               ) : (
                 <div className="movie-grid">
                   {cityNowShowing.map(({ movie, screening }) => {
+                    const effectiveCents = getEffectiveBasePriceCents(
+                      screening?.base_price ?? movie.price,
+                      screening?.is_premiere ?? false,
+                    );
                     return (
                       <MovieCard
                         key={movie.id}
@@ -176,9 +181,9 @@ export default function HomePage() {
                             : null,
                           room: screening?.hall_name,
                           price:
-                            screening?.base_price == null
+                            effectiveCents == null
                               ? movie.price
-                              : Number(screening.base_price),
+                              : effectiveCents / 100,
                         }}
                         onSelect={handleMovieSelect}
                       />
