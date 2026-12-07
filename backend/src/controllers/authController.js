@@ -211,6 +211,12 @@ async function updateProfile(req, res) {
       });
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: "Please provide a valid email address.",
+      });
+    }
+
     const existingUser = await pool.query(
       `SELECT id FROM users
        WHERE LOWER(email) = $1 AND id != $2`,
