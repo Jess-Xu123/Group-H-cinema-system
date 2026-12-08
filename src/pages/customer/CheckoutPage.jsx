@@ -75,7 +75,7 @@ export default function CheckoutPage() {
     }))
   );
 
-  const basePriceCents = 
+  const basePriceCents =
     getEffectiveBasePriceCents(screening?.base_price, screening?.is_premiere) || 0;
 
   const [ticketDiscounts, setTicketDiscounts] = useState(null);
@@ -149,26 +149,32 @@ export default function CheckoutPage() {
   const [loyaltyRewards, setLoyaltyRewards] = useState(null);
   const [loadingRewards, setLoadingRewards] = useState(false);
 
-  const [secondsLeft, setSecondsLeft] = useState(15 * 60);
+  const [now, setNow] = useState(() => Date.now());
+  const hasActiveCheckoutHold =
+    holdInfo?.status === "checkout_locked" && Boolean(holdInfo?.expiresAt);
+  const secondsLeft = hasActiveCheckoutHold
+    ? Math.max(
+        0,
+        Math.floor((new Date(holdInfo.expiresAt).getTime() - now) / 1000)
+      )
+    : null;
+  const minutes =
+    secondsLeft === null
+      ? "15"
+      : String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+  const seconds =
+    secondsLeft === null ? "00" : String(secondsLeft % 60).padStart(2, "0");
+  const isExpired = hasActiveCheckoutHold && secondsLeft === 0;
+
   useEffect(() => {
-    if (!screening || selectedSeats.length === 0) return;
+    if (!hasActiveCheckoutHold || isExpired) return;
 
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setNow(Date.now());
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [screening, selectedSeats.length]);
-
-  const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const seconds = String(secondsLeft % 60).padStart(2, "0");
-  const isExpired = secondsLeft === 0;
+  }, [hasActiveCheckoutHold, isExpired]);
 
   const [customerDetails, setCustomerDetails] = useState({
     firstName: checkout.customerDetails?.firstName || "",
@@ -350,6 +356,7 @@ export default function CheckoutPage() {
 
     if (
       !activeHold?.bookingId ||
+      !["checkout_locked", "reserved_unpaid"].includes(activeHold.status) ||
       (activeHold.expiresAt &&
         new Date(activeHold.expiresAt) <= new Date())
     ) {
@@ -374,6 +381,7 @@ export default function CheckoutPage() {
       };
 
       setHoldInfo(activeHold);
+      setNow(Date.now());
 
       saveCheckoutDraft({
         screening,
@@ -391,8 +399,12 @@ export default function CheckoutPage() {
     e.preventDefault();
     setError("");
     try {
-      if (holdInfo?.bookingId) {
-        await releaseBookingHold(holdInfo.bookingId, holdInfo.guestToken);
+      if (holdInfo?.bookingId && holdInfo.status === "checkout_locked") {
+        try {
+          await releaseBookingHold(holdInfo.bookingId, holdInfo.guestToken);
+        } catch (releaseError) {
+          console.warn("Unable to release seat hold:", releaseError);
+        }
       }
       sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
       navigate(`/seats/${screening.showtime_id}`, {
@@ -404,19 +416,18 @@ export default function CheckoutPage() {
   }
 
   async function submitCheckout(event) {
+    event.preventDefault();
 
-      event.preventDefault();
+    if (loading) return;
 
-  if (loading) return;
+    if (discountsLoading || !ticketDiscounts || discountsError) {
+      setError("Ticket prices are not available yet. Please try again.");
+      return;
+    }
 
-  if (discountsLoading || !ticketDiscounts || discountsError) {
-    setError("Ticket prices are not available yet. Please try again.");
-    return;
-  }
-
-  if (paymentMethod === "reserve") {
+    if (paymentMethod === "reserve") {
       if (!isLoggedIn) {
-        continueToLogin();
+        await continueToLogin();
         return;
       }
 
@@ -450,22 +461,36 @@ export default function CheckoutPage() {
     }
   }
 
-  function continueToLogin() {
+  async function continueToLogin() {
     if (loading) return;
 
     setError("");
+    setLoading(true);
 
-    saveCheckoutDraft({
-      screening,
-      selectedSeats,
-      total,
-      holdInfo: null,
-      customerDetails,
-    });
+    try {
+      if (holdInfo?.bookingId && holdInfo.status === "checkout_locked") {
+        try {
+          await releaseBookingHold(holdInfo.bookingId, holdInfo.guestToken);
+        } catch (releaseError) {
+          console.warn("Unable to release hold before login:", releaseError);
+        }
+        setHoldInfo(null);
+      }
 
-    navigate("/login", {
-      state: { from: "checkout" },
-    });
+      saveCheckoutDraft({
+        screening,
+        selectedSeats,
+        total,
+        holdInfo: null,
+        customerDetails,
+      });
+
+      navigate("/login", {
+        state: { from: "checkout" },
+      });
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function createReservationDirectly() {
@@ -476,26 +501,29 @@ export default function CheckoutPage() {
       return;
     }
 
+    if (
+      holdInfo?.bookingId &&
+      holdInfo.status === "reserved_unpaid" &&
+      (!holdInfo.expiresAt || new Date(holdInfo.expiresAt) > new Date())
+    ) {
+      setReservationMessage("Your reservation has already been created.");
+      return;
+    }
+
     setError("");
     setLoading(true);
     setReservationMessage("");
 
     try {
-      const holdResponse = await holdBookingSeats({
-        showtime_id: screening.showtime_id,
-        seats: selectedSeats,
-      });
+      const activeHold = await getOrCreateActiveHold();
 
-      const booking = holdResponse.booking;
-
-      if (!booking?.id) {
-        throw new Error("The server did not return a valid seat hold.");
-      }
-
-      const result = await reserveBooking(booking.id);
+      const result = await reserveBooking(
+        activeHold.bookingId,
+        activeHold.guestToken
+      );
 
       const updatedHoldInfo = {
-        bookingId: booking.id,
+        bookingId: activeHold.bookingId,
         guestToken: null,
         expiresAt: result.booking.expires_at,
         totalAmount: result.booking.total_amount,
@@ -571,19 +599,28 @@ export default function CheckoutPage() {
 
                 <div
                   className={`booking-countdown ${
-                    secondsLeft <= 120 ? "is-urgent" : ""
+                    hasActiveCheckoutHold && secondsLeft <= 120 ? "is-urgent" : ""
                   }`}
                 >
-                  {isExpired ? (
+                  {holdInfo?.status === "reserved_unpaid" && holdInfo?.expiresAt ? (
+                    <span>
+                      Reserved until{" "}
+                      <strong>{formatScreening(holdInfo.expiresAt)}</strong>
+                    </span>
+                  ) : isExpired ? (
                     <span>
                       Session expired. Please select your seats again.
                     </span>
-                  ) : (
+                  ) : hasActiveCheckoutHold ? (
                     <span>
                       Your seats are held for{" "}
                       <strong>
                         {minutes}:{seconds}
                       </strong>
+                    </span>
+                  ) : (
+                    <span>
+                      Seats are held for <strong>15:00</strong> once you proceed to payment.
                     </span>
                   )}
                 </div>
@@ -738,7 +775,6 @@ export default function CheckoutPage() {
                       !ticketDiscounts ||
                       Boolean(discountsError)
                     }
-
                   >
                     {paymentMethod === "card"
                       ? paymentSucceeded
@@ -827,7 +863,7 @@ export default function CheckoutPage() {
                             <option value="child_under_12">
                               Child under 12 —{" "}
                               {ticketDiscounts?.child_ticket_discount_percent ?? 50}% off
-                            </option>                     
+                            </option>
                             {isLoggedIn && (
                               <option
                                 value="loyalty_10th"
