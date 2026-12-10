@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "start": "serve -s dist -l 8080"
+    "start": "serve -s dist -l 8080",
+    "test:smoke": "node --env-file=.env ./node_modules/@playwright/test/cli.js test tests/smoke.spec.js",
+    "test:smoke:local": "playwright test tests/smoke.spec.js"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
@@ -20,6 +22,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
