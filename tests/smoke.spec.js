@@ -11,7 +11,9 @@ test.describe("Rio Cinema Basic Page Smoke Tests", () => {
     });
   });
 
-  test("1. Home, Movies, and Showtimes pages render properly", async ({ page }) => {
+  test("1. Home, Movies, and Showtimes pages render properly", async ({
+    page,
+  }) => {
     // Visit home page
     await page.goto(`${BASE_URL}/`);
     await expect(page.locator("nav")).toBeVisible();
@@ -25,14 +27,16 @@ test.describe("Rio Cinema Basic Page Smoke Tests", () => {
     await expect(page.getByRole("heading").first()).toBeVisible();
   });
 
-  test("2. Navigating from showtimes to movie details and seat selection works", async ({ page }) => {
+  test("2. Navigating from showtimes to movie details and seat selection works", async ({
+    page,
+  }) => {
     await page.goto(`${BASE_URL}/showtimes`);
 
     // Click the first available showtime link to navigate to the movie detail page
     const firstSlot = page.locator("a.showtimes-slot").first();
     if ((await firstSlot.count()) > 0) {
       await firstSlot.click();
-      await expect(page).toHaveURL(/\/movies\/\d+/);
+      await expect(page).toHaveURL(/\/movie\/\d+/);
       await expect(page.locator(".movie-detail-hero")).toBeVisible();
 
       // If a screening slot is available for the selected date, test entering the seat map
@@ -56,7 +60,9 @@ test.describe("Rio Cinema Basic Page Smoke Tests", () => {
     await expect(page.locator('input[type="email"]')).toBeVisible();
   });
 
-  test("4. Unauthenticated access to admin routes is blocked", async ({ page }) => {
+  test("4. Unauthenticated access to admin routes is blocked", async ({
+    page,
+  }) => {
     await page.goto(`${BASE_URL}/admin/showtimes`);
     // Ensure the admin showtime scheduling form is not exposed to unauthenticated users
     await expect(page.locator(".showtime-form")).toHaveCount(0);
