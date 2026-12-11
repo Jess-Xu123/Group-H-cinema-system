@@ -1,8 +1,16 @@
+.user-layout-body {
+  display: flex;
+  align-items: flex-start;
+  background: #eeeae2;
+}
+
 .user-sidebar {
   width: 225px;
   flex: 0 0 225px;
-  min-height: 100%;
+  position: sticky;
   padding: 30px 18px;
+  top: 0;
+  align-self: flex-start;
   background: #eeeae2;
   color: #29272d;
 }
