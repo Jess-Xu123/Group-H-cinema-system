@@ -1,67 +1,44 @@
 # RIO Cinema System (Group H)
 
-A full-stack cinema ticketing, seat reservation, and management platform built with **React**, **Node.js (Express)**, and **PostgreSQL**, containerized with **Docker** and continuously deployed to **CSC Rahti** & **CSC Pukki** via **GitHub Actions**.
+**Live Deployment:** [https://rio-cinema.2.rahtiapp.fi/](https://rio-cinema.2.rahtiapp.fi/)
+
+A full-stack cinema ticketing, seat reservation, box-office POS, and hall management platform built with **React (Vite)**, **Node.js (Express)**, and **PostgreSQL**, containerized with **Docker** and continuously deployed to **CSC Rahti** & **CSC Pukki** via **GitHub Actions**.
+
+Designed around the identity of an **independent, family-run theater**, RIO Cinema combines frictionless customer online booking and admin management operations.
 
 ---
 
-## Iterative Development Roadmap (Iteration 0 – 3)
+## Core Features & Family-Run Highlights
 
-Our development followed an incremental, agile workflow across four major iterations:
-
-### **Iteration 0: UI/UX Design, Architecture & Project Foundation**
-
-- Designed full end-to-end user interfaces, seat map layouts, and admin workflows in **Figma**.
-- Established repository structure, Git branching conventions, and collaborative issue-tracking workflows.
-- Designed the relational PostgreSQL database schema and baseline full-stack scaffolding.
-
-### **Iteration 1: Core Customer Ticketing & Discovery** _(Issues #4, #5, #6, #8, #9, #11, #16)_
-
-- Built the end-to-end customer browsing and seat selection path (Homepage → Showtimes → Interactive Seat Map → Checkout UI).
-- Implemented public movie catalog, showtime schedules, event listings, ticket pricing tiers, age restrictions, and discount displays.
-- Added customer account registration/login (JWT), guest checkout support, and initial temporary seat holding logic.
-
-### **Iteration 2: Reservations, Stripe Integration & Admin Foundations** _(Issues #17–#22)_
-
-- Integrated **Stripe** payment processing across customer checkout and reservation flows.
-- Enabled registered customers to reserve seats (`reserved_unpaid`), pay later, or cancel unpaid reservations under enforced hold-window rules.
-- Implemented customer waiting list registration and notifications, staff-assisted bookings, discount/booking limit rules, and initial database seed data.
-- Began parallel development of the **Admin & Staff Management System**.
-
-### **Iteration 3: Private Screenings & Full Admin Operations** _(Issues #14, #24–#26; #31, #32)_
-
-- Built corporate/private screening enquiry submission and staff/admin review workflows with unique reference numbers (`PR #31`).
-- Expanded waiting list queue management and automated seat-release notifications (`PR #32`).
-- Retired the group booking request workflow; standard customer bookings are limited to six tickets per order.
-- Completed full Admin CRUD management for movies, showtimes, auditoriums, seat layouts, and sales/booking oversight.
-
-### **Iteration 4: Containerization, Cloud Deployment & Automated CI/CD** _(Issues #34–#38)_
-
-- Containerized frontend (multi-stage Vite build → `serve` on port `8080`) and backend (Node.js Alpine) using **Docker**.
-- Provisioned **CSC Pukki** PostgreSQL DBaaS and deployed frontend/backend services on **CSC Rahti** with Secrets, ConfigMaps, and Ingress Routes.
-- Built an automated **GitHub Actions** CI/CD pipeline (`.github/workflows/deploy.yaml`) pushing images to `ghcr.io` and triggering zero-downtime rolling updates on Rahti.
-- Implemented an idempotent startup **Database Migration Runner** (`backend/src/config/migrate.js`) tracked via `schema_migrations` (`001` – `009+`).
-
-### **Iteration 5 (Current): End-to-End (E2E) Testing & Production Verification** _(Issues #42–#48)_
-
-- Executing structured manual E2E verification across six functional tracks on the live CSC Rahti deployment:
-  1. Authentication, Guest Access & Role-Based Access Control (`#43`)
-  2. Public Movie Catalog, Showtimes & Seat Selection (`#44`)
-  3. Ticket Booking, Stripe Payment & 2-Hour Unpaid Expiration (`#45`)
-  4. Private Screening Enquiries (`#46`)
-  5. Admin Management, System Settings & CI/CD Verification (`#47`)
-  6. Showtime Waiting List & Seat Release Notifications (`#48`)
-- Finalizing unpaid booking expiration rules (`showtime.start_time - 2 hours`) and production stability sign-off.
+- **Frictionless Customer Booking:** Browse movies and showtimes across **Oulu** and **Tampere**, buy up to 6 tickets as a guest or reserve tickets as a registered member, and pay securely via **Stripe Checkout**.
+- **Auditorium-Accurate Mirrored Seat Map:** Vertically mirrored hall layout (screen at the bottom) with continuous snake-layout seat numbering, stranded single-seat gap warnings, and **10 dedicated wheelchair spaces**.
+- **Trust-Based Hospitality & Loyalty:** Registered members can **Reserve & Pay Later** at the box office (auto-released 2 hours before showtime if unpaid), earn **every 10th ticket free**, and join sold-out showtime **waiting lists**.
+- **Private & Corporate Screenings:** Customers can submit private event enquiries with unique reference codes, reviewed and approved by staff/admins in real time.
+- **Staff Counter Mode (POS) & Admin Operations:** Dedicated walk-in counter ticketing (bypassing online checkout with instant **Ethereal/Nodemailer** e-ticket receipts) alongside full CRUD management for movies, showtimes, halls, and revenue/occupancy analytics.
 
 ---
 
 ## System Architecture & Tech Stack
 
-| Layer                | Technology                                             | Hosting / Infrastructure                                |
-| :------------------- | :----------------------------------------------------- | :------------------------------------------------------ |
-| **Frontend**         | React, Vite, CSS / Responsive UI                       | Docker Container (`serve :8080`) on **CSC Rahti**       |
-| **Backend API**      | Node.js, Express, JWT Auth, Background Cron Jobs       | Docker Container (`node:alpine :8080`) on **CSC Rahti** |
-| **Database**         | PostgreSQL (Transactional + Idempotent SQL Migrations) | **CSC Pukki** DBaaS (Restricted Rahti Subnet Access)    |
-| **CI/CD & Registry** | GitHub Actions, GitHub Container Registry (`ghcr.io`)  | Automated Rolling Deployments on Push to `main`         |
+| Layer                 | Technology                                                           | Hosting / Infrastructure                                |
+| :-------------------- | :------------------------------------------------------------------- | :------------------------------------------------------ |
+| **Frontend (SPA)**    | React, Vite, React Router, Context API, Responsive CSS               | Docker Container (`serve :8080`) on **CSC Rahti**       |
+| **Backend API**       | Node.js, Express, JWT Auth & RBAC, Background Cron Worker            | Docker Container (`node:alpine :8080`) on **CSC Rahti** |
+| **Database**          | PostgreSQL (ACID Transactions + Idempotent SQL Migrations)           | **CSC Pukki** DBaaS (Restricted Rahti Subnet Access)    |
+| **External Services** | Stripe Checkout API, Nodemailer + Ethereal SMTP                      | Integrated via Backend REST & Webhooks                  |
+| **Testing & QA**      | Playwright E2E Regression Suite, Node/Backend Unit Tests, Manual E2E | Automated & Issue-Tracked Verification (`#43–#81`)      |
+| **CI/CD & Registry**  | GitHub Actions, GitHub Container Registry (`ghcr.io`)                | Automated Rolling Deployments on Push to `main`         |
+
+---
+
+## Iterative Development Roadmap (Iterations 0 – 5)
+
+- **Iteration 0 — UI/UX Design, Architecture & Foundation:** Designed end-to-end user flows and auditorium seat maps in Figma; established Git branching/issue workflows and the relational PostgreSQL schema.
+- **Iteration 1 — Core Customer Ticketing & Discovery** _(`#4–#6, #8, #9, #11, #16`)_: Implemented movie catalog, city-filtered showtimes, interactive seat map, JWT auth, and guest checkout.
+- **Iteration 2 — Reservations, Stripe & Admin Foundations** _(`#17–#22`)_: Integrated Stripe Checkout, `reserved_unpaid` hold-and-pay-later rules, waiting list registration, loyalty tracking, and initial Admin/Staff views.
+- **Iteration 3 — Private Screenings & Full Admin Operations** _(`#14, #24–#26, #31, #32`)_: Built private screening enquiry/approval workflows, automated waitlist release notifications, 6-ticket order limits, and full Admin CRUD.
+- **Iteration 4 — Containerization, Cloud Deployment & CI/CD** _(`#34–#38`)_: Containerized frontend/backend with Docker, deployed to CSC Rahti + CSC Pukki PostgreSQL, configured GitHub Actions CI/CD, and built the idempotent startup migration runner (`schema_migrations`).
+- **Iteration 5 — E2E Testing, Bug Fixes & Production Sign-Off** _(`#42–#50, #77, #79, #81`)_: Executed 6-track manual E2E testing, added Playwright regression tests and backend unit tests, resolved production bugs (city state persistence, wheelchair booking, past-showtime validation, mobile responsiveness), and launched Staff Counter POS with persistent Ethereal email receipts.
 
 ---
 
@@ -71,67 +48,34 @@ Our development followed an incremental, agile workflow across four major iterat
 Group-H-cinema-system/
 ├── .github/
 │   └── workflows/
-│       └── deploy.yaml                 # CI/CD pipeline: Docker build -> ghcr.io -> Rahti rollout
-├── src/                                # Frontend React source code (pages, components, CSS)
-├── public/                             # Static frontend assets
-├── Dockerfile                          # Multi-stage frontend production build
-├── package.json                        # Frontend dependencies & build scripts
+│       └── deploy.yaml                      # CI/CD pipeline: Docker build -> ghcr.io -> Rahti rollout
+├── docs/
+│   ├── DEPLOYMENT.md                        # CSC Pukki + Rahti setup, CI/CD & startup DB migrations
+│   └── TEST_COVERAGE.md                     # Manual E2E test matrix, resolved bugs & Playwright/unit tests
+├── tests/                                   # Standalone Playwright E2E regression suite
+│   └── customer-booking-journey.spec.js     # Automated browser regression tests (renamed from smoke.spec.js)
+├── src/                                     # Frontend React + Vite source code (pages, components, CSS)
+├── public/                                  # Static frontend assets
+├── Dockerfile                               # Multi-stage frontend production build
+├── package.json                             # Frontend & Playwright scripts
 └── backend/
-    ├── Dockerfile                      # Backend Node.js Alpine container build
-    ├── package.json                    # Backend dependencies & scripts
+    ├── Dockerfile                           # Backend Node.js Alpine container build
+    ├── package.json                         # Backend dependencies & unit test scripts
+    ├── tests/                               # Backend unit tests (bookingHelpers, seatlayout)
     ├── sql/
-    │   └── migrations/                 # Sequential versioned SQL migrations (001_*.sql - 009_*.sql)
+    │   └── migrations/                      # Sequential versioned SQL migrations (001_*.sql - 009_*.sql)
     └── src/
-        ├── app.js                      # Express app setup, middleware & API routes
-        ├── server.js                   # Entry point: DB check -> auto-migrations -> expiration job -> HTTP server
+        ├── app.js                           # Express app setup, middleware & API routes
+        ├── server.js                        # Entry point: DB check -> auto-migrations -> cron job -> HTTP server
         ├── config/
-        │   ├── db.js                   # PostgreSQL connection pool configuration
-        │   └── migrate.js              # Idempotent startup SQL migration runner (schema_migrations)
-        ├── controllers/                # Route handlers (auth, movies, showtimes, bookings, admin, waiting list)
-        ├── middleware/                 # JWT authentication & RBAC authorization guards
+        │   ├── db.js                        # PostgreSQL connection pool configuration
+        │   └── migrate.js                   # Idempotent startup SQL migration runner (schema_migrations)
+        ├── controllers/                     # Route handlers (auth, movies, showtimes, bookings, admin, POS)
+        ├── middleware/                      # JWT authentication & RBAC authorization guards
         └── services/
-            └── bookingExpirationService.js  # Periodic worker releasing expired unpaid reservations
+            ├── bookingExpirationService.js  # Periodic worker releasing expired unpaid reservations
+            └── emailService.js              # Nodemailer + Ethereal SMTP e-ticket delivery service
 ```
-
----
-
-## Cloud Infrastructure & CI/CD Deployment Workflow
-
-Our deployment architecture separates **one-time cloud infrastructure provisioning** (CSC Pukki + CSC Rahti) from **continuous, automated delivery** (GitHub Actions + `ghcr.io` + startup SQL migrations).
-
-### Part 1: Initial Cloud Infrastructure Provisioning (One-Time Setup)
-
-1. **Provisioning CSC Pukki PostgreSQL DBaaS:**
-   - Created a managed PostgreSQL instance on **CSC Pukki** (`pukki.dbaas.csc.fi`) and initialized the baseline database schema.
-   - Configured network firewall rules to restrict database access strictly to the **CSC Rahti** cluster egress subnet (`86.50.229.0/24`), blocking direct public internet connections.
-2. **Configuring CSC Rahti (OpenShift) Environment:**
-   - Created a project namespace in **CSC Rahti** and configured **Secrets** & **ConfigMaps** for backend runtime environment variables (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`, `JWT_SECRET`, `STRIPE_SECRET_KEY`, `CLIENT_URL`).
-   - Configured container image pull secrets so Rahti pods can pull private/public images from **GitHub Container Registry (`ghcr.io`)**.
-   - Exposed both frontend and backend services externally via Rahti **Routes / Ingress** (mapping external HTTPS traffic to container port `8080`).
-3. **Connecting GitHub Actions to Rahti:**
-   - Created a permanent `ServiceAccount` in Rahti with deployment rollout permissions and stored its access token as `RAHTI_TOKEN` in **GitHub Repository Secrets**.
-
----
-
-### Part 2: Automated CI/CD & Database Migration Pipeline (On Every Push to `main`)
-
-Once the baseline infrastructure was live, we transitioned from manual S2I builds to a fully automated containerized pipeline (`.github/workflows/deploy.yaml`):
-
-1. **Code & Versioned Schema Push:**
-   - Developers commit frontend/backend code changes alongside any new sequential SQL migration scripts under `backend/sql/migrations/` (e.g., `007_update_unpaid_booking_expiry.sql`, `008_feature_update.sql`) and push to the `main` branch.
-2. **Multi-Stage Docker Build & Registry Push (`ghcr.io`):**
-   - **Frontend Image:** Built using a multi-stage `Dockerfile` (Stage 1 compiles the Vite/React bundle with `VITE_API_BASE_URL` baked in at build time; Stage 2 serves static assets via `serve` on port `8080`).
-   - **Backend Image:** Built on lightweight `node:alpine` exposing port `8080`.
-   - Both images are tagged and pushed automatically to `ghcr.io/jess-xu123/...`.
-3. **Zero-Downtime Rolling Update on CSC Rahti:**
-   - GitHub Actions authenticates to the CSC Rahti API using `RAHTI_TOKEN` and triggers a rolling update (`oc rollout restart`) for both frontend and backend deployments.
-   - Rahti spins up new pods with the latest images and gracefully terminates old pods only after health checks pass.
-4. **Zero-Touch Automated Database Migration (`migrate.js`):**
-   - Because GitHub Actions runners use dynamic public IPs blocked by Pukki's firewall, database migrations execute **inside the backend pod at startup** (`backend/src/server.js`), which already resides within Rahti's trusted network.
-   - Before accepting HTTP traffic or starting the background expiration cron job, `runMigrations(pool)` (`backend/src/config/migrate.js`):
-     1. Ensures the `schema_migrations` tracking table exists.
-     2. Reads all `.sql` files in `backend/sql/migrations/` in alphanumeric order.
-     3. Executes any unapplied script inside an atomic PostgreSQL transaction (`BEGIN` / `COMMIT` with automatic `ROLLBACK` on error) and logs the filename into `schema_migrations`.
 
 ---
 
@@ -139,41 +83,40 @@ Once the baseline infrastructure was live, we transitioned from manual S2I build
 
 ### Prerequisites
 
-- Node.js (v20+)
-- PostgreSQL (v15+) or Docker Desktop
+- **Node.js** (v20+)
+- **PostgreSQL** (v15+) or **Docker Desktop**
 
-#### 1. Backend Setup
+### 1. Backend Setup
 
 ```bash
 cd backend
 npm install
-cp .env.example .env   # Configure DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, JWT_SECRET
+cp .env.example .env   # Configure DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, JWT_SECRET, STRIPE_SECRET_KEY, ETHEREAL_USER, ETHEREAL_PASS
 npm run dev            # Automatically runs pending SQL migrations and starts server on port 3000
 ```
 
-#### 2. Frontend Setup
+### 2. Frontend Setup
 
 ```bash
-   # From project root
-   npm install
-   cp .env.example .env # Configure VITE_API_BASE_URL=http://localhost:3000
-   npm run dev # Starts Vite dev server on http://localhost:5173
+# From project root
+npm install
+cp .env.example .env   # Configure VITE_API_BASE_URL=http://localhost:3000
+npm run dev            # Starts Vite dev server on http://localhost:5173
+```
+
+### 3. Running Automated Tests
+
+```bash
+# Run Playwright customer booking journey regression tests against local dev server
+npx playwright test
+
+# Run backend unit tests (bookingHelpers & seatlayout)
+cd backend && npm test
 ```
 
 ---
 
-## Quality Assurance & E2E Testing
+## Documentation Index
 
-- Production verification is tracked systematically across six functional end-to-end test tracks:
-
-- Authentication & RBAC: Customer registration/login, guest booking tokens, and admin route guards.
-
-- Public Discovery: Movie catalog, showtime filtering, and real-time seat map rendering.
-
-- Booking & Expiration Lifecycle: Concurrent seat locking, payment confirmation, and 2-hour unpaid reservation auto-release.
-
-- Group & Private Screenings: Customer enquiry submission and admin approval workflows.
-
-- Admin & CI/CD Health: Full CRUD operations, system settings, and automated migration verification.
-
-- Showtime Waiting List: Sold-out queue registration, duplicate prevention, and seat-release triggers.
+- **[Cloud Infrastructure & CI/CD Deployment (`docs/DEPLOYMENT.md`)](./docs/DEPLOYMENT.md):** Detailed guide covering CSC Pukki PostgreSQL provisioning, CSC Rahti OpenShift configuration, GitHub Actions image builds, and zero-touch startup database migrations.
+- **[QA & Test Coverage Report (`docs/TEST_COVERAGE.md`)](./docs/TEST_COVERAGE.md):** Full breakdown of our 6-track manual E2E verification (`#43–#48`), resolved production bugs (`#49, #50, #77, #79, #81`), Playwright regression suite, and backend unit tests.
