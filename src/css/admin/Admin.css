@@ -112,6 +112,7 @@
 .admin-sidebar {
   width: auto;
   flex-shrink: 0;
+  position: static;
   background: #1b1b21;
   color: #f5f2ec;
   padding: 24px 16px;
@@ -145,6 +146,8 @@
   color: #b5b3b9;
 }
 .admin-sidebar-nav {
+  position: sticky;
+  top: 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -237,6 +240,7 @@
   }
 
   .admin-sidebar-nav {
+    position: static;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
     margin-top: 16px;
