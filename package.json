@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "start": "serve -s dist -l 8080",
     "test:smoke": "node --env-file=.env ./node_modules/@playwright/test/cli.js test tests/smoke.spec.js",
+    "test:roles": "node --env-file=.env ./node_modules/@playwright/test/cli.js test tests/role-smoke.spec.js",
+    "test:e2e": "node --env-file=.env ./node_modules/@playwright/test/cli.js test",
     "test:smoke:local": "playwright test tests/smoke.spec.js"
   },
   "dependencies": {
