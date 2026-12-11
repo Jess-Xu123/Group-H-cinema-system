@@ -3,7 +3,7 @@
 Our quality assurance strategy combines **three complementary layers** to verify both business workflows and core technical logic across local development and the live **CSC Rahti** production deployment:
 
 1. **Manual End-to-End (E2E) Verification** across 6 functional tracks (`Issues #43–#48`)
-2. **Automated Browser Regression Testing** via **Playwright** (`tests/customer-booking-journey.spec.js`)
+2. **Automated Browser Regression Testing** via **Playwright** (`tests/smoke.spec.js` & `tests/role-smoke.spec.js`)
 3. **Backend Unit Testing** for seat layout mapping and booking calculation rules (`backend/tests/`)
 
 ---
@@ -23,29 +23,66 @@ All six E2E test tracks were executed systematically against the live CSC Rahti 
 
 ---
 
-## 2. Automated Browser Regression Suite (Playwright)
+## 2. Automated Browser Smoke & Regression Suite (Playwright)
 
-- **File Location:** `tests/customer-booking-journey.spec.js` _(renamed from `smoke.spec.js` to reflect end-to-end customer journey coverage)_
-- **Target Environments:** Local Vite server (`http://localhost:5173`) or live CSC Rahti deployment (`TEST_URL=https://rio-cinema.2.rahtiapp.fi`)
+- **File Locations:**
+  - `tests/smoke.spec.js` — Public routes, customer booking navigation, auth forms, and unauthenticated route protection
 
-### Covered Regression Scenarios
+  - `tests/role-smoke.spec.js` — Authenticated role-based access and view rendering across **Customer**, **Staff (POS)**, and **Admin** accounts
 
-| Test Case                                  | Description & Assertions                                                                                                                                                                                            |
-| :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Runtime Error Guard (`beforeEach`)**     | Attaches a `pageerror` listener across every visited route to immediately fail on any uncaught runtime JavaScript exceptions or blank screen crashes.                                                               |
-| **1. Core Discovery Pages Render**         | Verifies navigation bar and primary headings render cleanly across `/`, `/movies`, and `/showtimes`.                                                                                                                |
-| **2. Customer Booking Journey Navigation** | Clicks an active showtime slot from `/showtimes`, validates `/movie/:id` detail rendering, clicks **Select Seats**, and verifies `/seats/:id` loads `.seat-map-panel` with zero error banners (`.showtimes-error`). |
-| **3. Auth Forms Availability**             | Confirms email and password inputs render properly on both `/login` and `/register`.                                                                                                                                |
-| **4. Admin Route Protection**              | Verifies unauthenticated requests to `/admin/showtimes` never expose `.showtime-form`.                                                                                                                              |
+- **Target Environments:** Local Vite server (`http://localhost:5173`) or live CSC Rahti deployment via root `.env` (`TEST_URL=https://rio-cinema.2.rahtiapp.fi`, without a trailing slash)
+
+### Covered Automated Scenarios
+
+| Suite                    | Test Case                                  | Description & Assertions                                                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **All Suites**           | **Runtime Error Guard (`beforeEach`)**     | Attaches a `pageerror` listener across every visited route to immediately fail on any uncaught runtime JavaScript exceptions or blank screen crashes.                                                                       |
+| **`smoke.spec.js`**      | **1. Public Pages Render**                 | Verifies primary headings render cleanly across `/`, `/movies`, `/showtimes`, and `/private-screenings`.                                                                                                                    |
+| **`smoke.spec.js`**      | **2. Customer Booking Journey Navigation** | Clicks an active showtime slot from `/showtimes`, validates `/movie/:id` detail rendering, clicks **Select Seats**, and verifies `/seats/:showtimeId` loads `.seat-map-panel` with zero error banners (`.showtimes-error`). |
+| **`smoke.spec.js`**      | **3. Auth Forms Availability**             | Confirms email and password inputs render properly on both `/login` and `/register`.                                                                                                                                        |
+| **`smoke.spec.js`**      | **4. Unauthenticated Route Protection**    | Verifies unauthenticated requests to `/admin/showtimes` never expose `.showtime-form` and `/account/profile` redirects away cleanly.                                                                                        |
+| **`role-smoke.spec.js`** | **1. Customer Account & Admin Block**      | Logs in with customer credentials, verifies `/account/*` pages load properly, and ensures `/admin/*` routes remain blocked.                                                                                                 |
+| **`role-smoke.spec.js`** | **2. Staff Views & POS Counter Mode**      | Logs in with staff credentials and verifies staff dashboard pages and **POS Counter Mode** render properly.                                                                                                                 |
+| **`role-smoke.spec.js`** | **3. Admin Management Views**              | Logs in with admin credentials and verifies all administrative management pages (`/admin/*`) render properly.                                                                                                               |
+
+### Environment Configuration (`.env`)
+
+Create a `.env` file in the repository root (note: **do not** append a trailing `/` to `TEST_URL`; if role credentials are omitted, `role-smoke.spec.js` automatically skips the 3 authenticated role tests):
+
+```
+TEST_URL=https://rio-cinema.2.rahtiapp.fi
+
+TEST_CUSTOMER_EMAIL=customer@test.com
+TEST_CUSTOMER_PASSWORD=<customer-password>
+
+TEST_STAFF_EMAIL=staff@test.com
+TEST_STAFF_PASSWORD=<staff-password>
+
+TEST_ADMIN_EMAIL=admin@test.com
+TEST_ADMIN_PASSWORD=<admin-password>
+
+```
 
 ### Execution Command
 
-```bash
-# Run against local environment
-npx playwright test
+Run all test commands from the **repository root** (except where noted for backend-only execution):
 
-# Run against live production deployment
-TEST_URL=https://rio-cinema.2.rahtiapp.fi npx playwright test
+```
+# 1. Run the complete automated test suite (10 backend unit tests + 7 Playwright E2E smoke tests)
+npm run test:e2e
+
+# 2. Run public & unauthenticated smoke tests only (tests/smoke.spec.js)
+npm run test:smoke
+
+# 3. Run authenticated role-based smoke tests only (tests/role-smoke.spec.js)
+npm run test:roles
+
+# 4. Run against local dev server (overrides TEST_URL in .env)
+TEST_URL=http://localhost:5173 npm run test:e2e
+
+# 5. Run backend unit tests independently
+cd backend && npm test
+
 ```
 
 ---
