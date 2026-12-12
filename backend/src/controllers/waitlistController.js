@@ -8,6 +8,7 @@ const {
   getSeatNumbers,
 } = require("../services/seatLayout");
 const { hashGuestToken } = require("../services/bookingHelpers");
+const { sendWaitlistAvailabilityEmail } = require("../services/emailService");
 
 async function notifyWaitlistForShowtime(dbClient, showtimeId) {
   await expireShowtimeBookings(dbClient, showtimeId);
@@ -62,6 +63,52 @@ async function notifyWaitlistForShowtime(dbClient, showtimeId) {
   return rows;
 }
 
+async function sendWaitlistEmailsForShowtime(showtimeId, notifiedRows) {
+  if (!Array.isArray(notifiedRows) || notifiedRows.length === 0) return;
+
+  try {
+    const showtimeRes = await pool.query(
+      `SELECT
+         s.id AS showtime_id,
+         s.start_time,
+         m.title AS movie_title,
+         h.city,
+         h.name AS hall_name
+       FROM showtimes s
+       JOIN movies m ON m.id = s.movie_id
+       JOIN halls h ON h.id = s.hall_id
+       WHERE s.id = $1`,
+      [showtimeId],
+    );
+
+    const showtime = showtimeRes.rows[0];
+    if (!showtime) return;
+
+    await Promise.allSettled(
+      notifiedRows.map((entry) =>
+        sendWaitlistAvailabilityEmail({
+          customer_email: entry.customer_email,
+          showtime_id: showtime.showtime_id,
+          movie_title: showtime.movie_title,
+          city: showtime.city,
+          hall_name: showtime.hall_name,
+          start_time: showtime.start_time,
+        }).catch((err) =>
+          console.error(
+            `[Waitlist Email Error] Showtime #${showtimeId} -> ${entry.customer_email}:`,
+            err.message,
+          ),
+        ),
+      ),
+    );
+  } catch (err) {
+    console.error(
+      `[Waitlist Email Dispatch Error] Showtime #${showtimeId}:`,
+      err.message,
+    );
+  }
+}
+
 async function getAdminWaitlist(req, res) {
   try {
     const sql = `
@@ -103,6 +150,7 @@ async function notifyWaitlistEntry(req, res) {
     console.log(
       `[Waitlist Alert] Manual alert sent to ${rows[0].customer_email}`,
     );
+    sendWaitlistEmailsForShowtime(rows[0].showtime_id, rows);
     return res.json({ message: "Notification sent.", entry: rows[0] });
   } catch (err) {
     return res.status(500).json({ error: "Failed to notify recipient." });
@@ -296,6 +344,7 @@ async function assignWaitlistSeat(req, res) {
 
 module.exports = {
   notifyWaitlistForShowtime,
+  sendWaitlistEmailsForShowtime,
   getAdminWaitlist,
   notifyWaitlistEntry,
   removeWaitlistEntry,
