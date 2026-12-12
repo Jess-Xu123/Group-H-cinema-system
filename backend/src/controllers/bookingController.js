@@ -581,13 +581,18 @@ async function releaseBookingHold(req, res) {
       [bookingId],
     );
 
-    await waitlistController.notifyWaitlistForShowtime(
+    const notifiedWaitlist = await waitlistController.notifyWaitlistForShowtime(
       client,
       booking.showtime_id,
     );
 
     await client.query("COMMIT");
     await expireStripeSessionsForBookings([bookingId]);
+    waitlistController.sendWaitlistEmailsForShowtime(
+      booking.showtime_id,
+      notifiedWaitlist,
+    );
+
     return res.status(200).json({
       message:
         newStatus === "expired"
@@ -654,8 +659,18 @@ async function cancelReservation(req, res) {
       [bookingId],
     );
 
+    const notifiedWaitlist = await waitlistController.notifyWaitlistForShowtime(
+      client,
+      booking.showtime_id,
+    );
+
     await client.query("COMMIT");
     await expireStripeSessionsForBookings([bookingId]);
+    waitlistController.sendWaitlistEmailsForShowtime(
+      booking.showtime_id,
+      notifiedWaitlist,
+    );
+    
     return res
       .status(200)
       .json({ message: "Reservation updated.", status: newStatus });
