@@ -95,7 +95,7 @@ async function expireExpiredBookings(batchSize = 100) {
 
     const result = await client.query(
       `
-      SELECT id
+      SELECT id, showtime_id
       FROM bookings
       WHERE status IN ('checkout_locked', 'reserved_unpaid')
         AND expires_at <= NOW()
@@ -107,6 +107,7 @@ async function expireExpiredBookings(batchSize = 100) {
     );
 
     const expiredBookingIds = [];
+    const expiredShowtimeIds = new Set();
 
     for (const row of result.rows) {
       const expired = await client.query(
@@ -123,6 +124,7 @@ async function expireExpiredBookings(batchSize = 100) {
 
       if (expired.rowCount > 0) {
         expiredBookingIds.push(row.id);
+        expiredShowtimeIds.add(row.showtime_id);
         await client.query(
           `
           UPDATE booked_seats
@@ -135,8 +137,26 @@ async function expireExpiredBookings(batchSize = 100) {
       }
     }
 
+    const {
+      notifyWaitlistForShowtime,
+      sendWaitlistEmailsForShowtime,
+    } = require("../controllers/waitlistController");
+
+    const waitlistDispatches = [];
+    for (const showtimeId of expiredShowtimeIds) {
+      const notifiedRows = await notifyWaitlistForShowtime(client, showtimeId);
+      if (notifiedRows.length > 0) {
+        waitlistDispatches.push({ showtimeId, notifiedRows });
+      }
+    }
+
     await client.query("COMMIT");
     await expireStripeSessionsForBookings(expiredBookingIds);
+
+    for (const { showtimeId, notifiedRows } of waitlistDispatches) {
+      sendWaitlistEmailsForShowtime(showtimeId, notifiedRows);
+    }
+
     return result.rowCount;
   } catch (error) {
     await client.query("ROLLBACK");
